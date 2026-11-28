@@ -1,0 +1,457 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  SUPER_ADMIN
+  POLICE_ADMIN
+  INTELLIGENCE_ANALYST
+  VERIFICATION_OFFICER
+  READ_ONLY_VIEWER
+}
+
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum VerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  FLAGGED
+}
+
+enum DataSourceType {
+  DEMO_DATA
+  OFFICIAL_VERIFIED
+  IMPORTED_VERIFIED
+  UNVERIFIED_REPORT
+}
+
+enum RiskLevel {
+  LOW
+  MODERATE
+  HIGH
+  CRITICAL
+}
+
+enum AlertStatus {
+  ACTIVE
+  ACKNOWLEDGED
+  RESOLVED
+  DISMISSED
+}
+
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+  CRITICAL
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        RoleName @unique
+  description String
+  permissions Json
+  users       User[]
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("roles")
+}
+
+model User {
+  id                 String                 @id @default(uuid())
+  supabaseAuthId     String?                @unique @map("supabase_auth_id")
+  email              String                 @unique
+  passwordHash       String?                @map("password_hash")
+  fullName           String                 @map("full_name")
+  badgeNumber        String?                @map("badge_number")
+  phone              String?
+  roleId             String                 @map("role_id")
+  role               Role                   @relation(fields: [roleId], references: [id])
+  assignedDistrictId String?                @map("assigned_district_id")
+  assignedDistrict   District?              @relation(fields: [assignedDistrictId], references: [id])
+  isActive           Boolean                @default(true) @map("is_active")
+  themePreference    String                 @default("dark") @map("theme_preference")
+  createdIncidents   Incident[]             @relation("CreatedBy")
+  assignedIncidents  Incident[]             @relation("AssignedOfficer")
+  evidenceUploads    IncidentEvidence[]
+  verifications      IncidentVerification[]
+  crimeReports       CrimeReport[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  savedFilters       SavedFilter[]
+  updatedSettings    SystemSetting[]
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @updatedAt @map("updated_at")
+
+  @@index([roleId])
+  @@index([assignedDistrictId])
+  @@map("users")
+}
+
+model District {
+  id                 String              @id @default(uuid())
+  name               String              @unique
+  code               String              @unique
+  state              String              @default("Telangana")
+  headquarters       String
+  centerLat          Float               @map("center_lat")
+  centerLng          Float               @map("center_lng")
+  boundaryGeoJson    Json?               @map("boundary_geojson")
+  population         Int?
+  mandals            Mandal[]
+  policeStations     PoliceStation[]
+  areas              Area[]
+  incidents          Incident[]
+  users              User[]
+  newsArticles       NewsArticle[]
+  crimePatterns      CrimePattern[]
+  riskZones          RiskZone[]
+  earlyWarnings      EarlyWarning[]
+  crimeReports       CrimeReport[]
+  officialStatistics OfficialStatistic[]
+
+  @@map("districts")
+}
+
+model Mandal {
+  id             String          @id @default(uuid())
+  name           String
+  districtId     String          @map("district_id")
+  district       District        @relation(fields: [districtId], references: [id])
+  centerLat      Float?          @map("center_lat")
+  centerLng      Float?          @map("center_lng")
+  policeStations PoliceStation[]
+  areas          Area[]
+  incidents      Incident[]
+
+  @@unique([name, districtId])
+  @@map("mandals")
+}
+
+model PoliceStation {
+  id         String     @id @default(uuid())
+  name       String
+  code       String     @unique
+  districtId String     @map("district_id")
+  district   District   @relation(fields: [districtId], references: [id])
+  mandalId   String?    @map("mandal_id")
+  mandal     Mandal?    @relation(fields: [mandalId], references: [id])
+  phone      String?
+  latitude   Float
+  longitude  Float
+  areas      Area[]
+  incidents  Incident[]
+
+  @@index([districtId])
+  @@map("police_stations")
+}
+
+model Area {
+  id              String         @id @default(uuid())
+  name            String
+  districtId      String         @map("district_id")
+  district        District       @relation(fields: [districtId], references: [id])
+  mandalId        String?        @map("mandal_id")
+  mandal          Mandal?        @relation(fields: [mandalId], references: [id])
+  policeStationId String?        @map("police_station_id")
+  policeStation   PoliceStation? @relation(fields: [policeStationId], references: [id])
+  latitude        Float
+  longitude       Float
+  zoneType        String         @default("URBAN") @map("zone_type")
+  incidents       Incident[]
+  riskZones       RiskZone[]
+
+  @@unique([name, districtId])
+  @@map("areas")
+}
+
+model CrimeCategory {
+  id                    String              @id @default(uuid())
+  name                  String              @unique
+  code                  String              @unique
+  description           String?
+  defaultSeverityWeight Float               @default(1.0) @map("default_severity_weight")
+  isSensitive           Boolean             @default(false) @map("is_sensitive")
+  isActive              Boolean             @default(true) @map("is_active")
+  incidents             Incident[]
+  newsArticles          NewsArticle[]
+  crimePatterns         CrimePattern[]
+  earlyWarnings         EarlyWarning[]
+  officialStatistics    OfficialStatistic[]
+
+  @@map("crime_categories")
+}
+
+model Incident {
+  id                 String                 @id @default(uuid())
+  incidentCode       String                 @unique @map("incident_code")
+  firNumber          String?                @map("fir_number")
+  categoryId         String                 @map("category_id")
+  category           CrimeCategory          @relation(fields: [categoryId], references: [id])
+  title              String
+  description        String
+  incidentAt         DateTime               @map("incident_at")
+  reportedAt         DateTime               @map("reported_at")
+  districtId         String                 @map("district_id")
+  district           District               @relation(fields: [districtId], references: [id])
+  mandalId           String?                @map("mandal_id")
+  mandal             Mandal?                @relation(fields: [mandalId], references: [id])
+  policeStationId    String?                @map("police_station_id")
+  policeStation      PoliceStation?         @relation(fields: [policeStationId], references: [id])
+  areaId             String?                @map("area_id")
+  area               Area?                  @relation(fields: [areaId], references: [id])
+  locality           String
+  latitude           Float
+  longitude          Float
+  severity           IncidentSeverity
+  verificationStatus VerificationStatus     @default(PENDING) @map("verification_status")
+  dataSourceType     DataSourceType         @default(DEMO_DATA) @map("data_source_type")
+  isDemo             Boolean                @default(true) @map("is_demo")
+  sourceName         String                 @map("source_name")
+  assignedOfficerId  String?                @map("assigned_officer_id")
+  assignedOfficer    User?                  @relation("AssignedOfficer", fields: [assignedOfficerId], references: [id])
+  createdById        String?                @map("created_by_id")
+  createdBy          User?                  @relation("CreatedBy", fields: [createdById], references: [id])
+  evidence           IncidentEvidence[]
+  verifications      IncidentVerification[]
+  linkedNews         NewsArticle[]
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @updatedAt @map("updated_at")
+
+  @@index([incidentAt(sort: Desc)])
+  @@index([districtId, categoryId, severity, verificationStatus])
+  @@index([latitude, longitude])
+  @@map("incidents")
+}
+
+model IncidentEvidence {
+  id           String   @id @default(uuid())
+  incidentId   String   @map("incident_id")
+  incident     Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  fileName     String   @map("file_name")
+  fileType     String   @map("file_type")
+  storageUrl   String   @map("storage_url")
+  checksum     String?
+  uploadedById String?  @map("uploaded_by_id")
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([incidentId])
+  @@map("incident_evidence")
+}
+
+model IncidentVerification {
+  id              String             @id @default(uuid())
+  incidentId      String             @map("incident_id")
+  incident        Incident           @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  reviewerId      String             @map("reviewer_id")
+  reviewer        User               @relation(fields: [reviewerId], references: [id])
+  previousStatus  VerificationStatus @map("previous_status")
+  newStatus       VerificationStatus @map("new_status")
+  notes           String
+  evidenceChecked Boolean            @default(false) @map("evidence_checked")
+  sourceValidated Boolean            @default(false) @map("source_validated")
+  createdAt       DateTime           @default(now()) @map("created_at")
+
+  @@index([incidentId, createdAt(sort: Desc)])
+  @@map("incident_verifications")
+}
+
+model CrimeReport {
+  id            String    @id @default(uuid())
+  title         String
+  reportType    String    @map("report_type")
+  districtId    String?   @map("district_id")
+  district      District? @relation(fields: [districtId], references: [id])
+  generatedById String    @map("generated_by_id")
+  generatedBy   User      @relation(fields: [generatedById], references: [id])
+  parameters    Json
+  summary       String
+  isDemo        Boolean   @default(true) @map("is_demo")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@map("crime_reports")
+}
+
+model NewsArticle {
+  id               String         @id @default(uuid())
+  externalId       String?        @unique @map("external_id")
+  title            String
+  summary          String
+  url              String
+  sourceName       String         @map("source_name")
+  publishedAt      DateTime       @map("published_at")
+  districtId       String?        @map("district_id")
+  district         District?      @relation(fields: [districtId], references: [id])
+  locality         String?
+  categoryId       String?        @map("category_id")
+  category         CrimeCategory? @relation(fields: [categoryId], references: [id])
+  relevanceScore   Float          @default(0.5) @map("relevance_score")
+  trustLevel       String         @default("REGIONAL_MEDIA") @map("trust_level")
+  isCorroborated   Boolean        @default(false) @map("is_corroborated")
+  linkedIncidentId String?        @map("linked_incident_id")
+  linkedIncident   Incident?      @relation(fields: [linkedIncidentId], references: [id])
+  contentHash      String         @unique @map("content_hash")
+  isDemo           Boolean        @default(true) @map("is_demo")
+  createdAt        DateTime       @default(now()) @map("created_at")
+
+  @@index([publishedAt(sort: Desc)])
+  @@index([districtId, categoryId])
+  @@map("news_articles")
+}
+
+model CrimePattern {
+  id               String         @id @default(uuid())
+  patternType      String         @map("pattern_type")
+  districtId       String?        @map("district_id")
+  district         District?      @relation(fields: [districtId], references: [id])
+  categoryId       String?        @map("category_id")
+  category         CrimeCategory? @relation(fields: [categoryId], references: [id])
+  locality         String?
+  timeWindow       String         @map("time_window")
+  incidentCount    Int            @map("incident_count")
+  baselineCount    Float          @map("baseline_count")
+  percentageChange Float          @map("percentage_change")
+  description      String
+  isDemo           Boolean        @default(true) @map("is_demo")
+  detectedAt       DateTime       @default(now()) @map("detected_at")
+
+  @@map("crime_patterns")
+}
+
+model RiskZone {
+  id                  String    @id @default(uuid())
+  name                String
+  districtId          String    @map("district_id")
+  district            District  @relation(fields: [districtId], references: [id])
+  areaId              String?   @map("area_id")
+  area                Area?     @relation(fields: [areaId], references: [id])
+  centerLat           Float     @map("center_lat")
+  centerLng           Float     @map("center_lng")
+  radiusMeters        Int       @default(1500) @map("radius_meters")
+  riskScore           Float     @map("risk_score")
+  riskLevel           RiskLevel @map("risk_level")
+  contributingFactors Json      @map("contributing_factors")
+  confidence          Float     @default(0.8)
+  dataSource          String    @default("DEMO_DATA") @map("data_source")
+  calculatedAt        DateTime  @default(now()) @map("calculated_at")
+
+  @@index([districtId, riskLevel])
+  @@map("risk_zones")
+}
+
+model EarlyWarning {
+  id                    String         @id @default(uuid())
+  alertCode             String         @unique @map("alert_code")
+  title                 String
+  location              String
+  districtId            String         @map("district_id")
+  district              District       @relation(fields: [districtId], references: [id])
+  categoryId            String?        @map("category_id")
+  category              CrimeCategory? @relation(fields: [categoryId], references: [id])
+  riskScore             Float          @map("risk_score")
+  riskLevel             RiskLevel      @map("risk_level")
+  status                AlertStatus    @default(ACTIVE)
+  explanation           String
+  recommendedAction     String         @map("recommended_action")
+  supportingIncidentIds Json           @map("supporting_incident_ids")
+  baselineCount         Float          @map("baseline_count")
+  currentCount          Int            @map("current_count")
+  percentageChange      Float          @map("percentage_change")
+  confidence            Float          @default(0.82)
+  isDemo                Boolean        @default(true) @map("is_demo")
+  detectedAt            DateTime       @default(now()) @map("detected_at")
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+
+  @@index([status, riskLevel])
+  @@index([detectedAt(sort: Desc)])
+  @@map("early_warnings")
+}
+
+model Notification {
+  id                String               @id @default(uuid())
+  userId            String?              @map("user_id")
+  user              User?                @relation(fields: [userId], references: [id])
+  type              String
+  priority          NotificationPriority @default(NORMAL)
+  title             String
+  message           String
+  relatedEntityType String?              @map("related_entity_type")
+  relatedEntityId   String?              @map("related_entity_id")
+  isRead            Boolean              @default(false) @map("is_read")
+  createdAt         DateTime             @default(now()) @map("created_at")
+
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  details    Json?
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+model OfficialStatistic {
+  id                 String         @id @default(uuid())
+  sourceName         String         @map("source_name")
+  publicationYear    Int            @map("publication_year")
+  districtId         String?        @map("district_id")
+  district           District?      @relation(fields: [districtId], references: [id])
+  categoryId         String?        @map("category_id")
+  category           CrimeCategory? @relation(fields: [categoryId], references: [id])
+  reportedCount      Int            @map("reported_count")
+  chargeSheetedCount Int?           @map("charge_sheeted_count")
+  convictionRate     Float?         @map("conviction_rate")
+  sourceUrl          String?        @map("source_url")
+  importedAt         DateTime       @default(now()) @map("imported_at")
+  isOfficial         Boolean        @default(false) @map("is_official")
+  notes              String?
+
+  @@index([publicationYear, districtId])
+  @@map("official_statistics")
+}
+
+model SavedFilter {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  module       String
+  filterConfig Json     @map("filter_config")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("saved_filters")
+}
+
+model SystemSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       Json
+  description String?
+  updatedById String?  @map("updated_by_id")
+  updatedBy   User?    @relation(fields: [updatedById], references: [id])
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}

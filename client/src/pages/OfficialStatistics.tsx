@@ -1,0 +1,250 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bar } from 'react-chartjs-2';
+import { ExternalLink, Upload } from 'lucide-react';
+import { api } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
+import { formatISTDateTime } from '../lib/formatters';
+
+interface OfficialStat {
+  id: string;
+  sourceName: string;
+  originalAttribution?: string | null;
+  sourceDate?: string | null;
+  reportingPeriod?: string | null;
+  dataClassification?: string | null;
+  verificationState?: string | null;
+  percentageChange?: number | null;
+  publicationYear: number;
+  districtName: string;
+  categoryName: string;
+  reportedCount: number;
+  chargeSheetedCount?: number | null;
+  convictionRate?: number | null;
+  sourceUrl?: string | null;
+  importedAt: string;
+  isOfficial: boolean;
+  notes?: string | null;
+}
+
+interface HistoricalComparisonItem {
+  id: string;
+  label: string;
+  jurisdiction: string;
+  category: string;
+  period2023_24: number | null;
+  period2025_26: number | null;
+  percentageChange: number;
+}
+
+export function OfficialStatistics() {
+  const { hasPerm } = useAuth();
+  const queryClient = useQueryClient();
+  const [importOpen, setImportOpen] = useState(false);
+  const [sourceName, setSourceName] = useState('Telangana Open Data CSV Import');
+  const [csvContent, setCsvContent] = useState('district,category,year,reported_count,charge_sheeted,conviction_rate\nHyderabad,Theft,2024,4310,3010,42.5');
+
+  const { data: stats, isLoading } = useQuery({
+    queryKey: ['official-statistics'],
+    queryFn: async () => (await api.get('/statistics')).data.data as OfficialStat[],
+  });
+
+  const { data: histComp } = useQuery({
+    queryKey: ['official-statistics-historical'],
+    queryFn: async () => (await api.get('/statistics/historical-comparison')).data.data,
+  });
+
+  const comparisons: HistoricalComparisonItem[] = histComp?.comparisons ?? [];
+  const overallItem = comparisons.find((c) => c.id === 'ts-overall');
+  const narcoticsItems = comparisons.filter((c) => c.category === 'Narcotics' && c.period2023_24 !== null);
+
+  const importMutation = useMutation({
+    mutationFn: async () => (await api.post('/statistics/import', { sourceName, csvContent })).data.data,
+    onSuccess: () => {
+      setImportOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['official-statistics'] });
+    },
+  });
+
+  return (
+    <div className="flex flex-col gap-gutter-lg">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 className="font-headline text-headline-lg">Official Statistics &amp; Provenance</h1>
+          <p className="font-body text-body-md text-light-muted dark:text-dark-muted">
+            Source-attributed reference datasets (NCRB / Telangana Open Data), strictly separated from synthetic demonstration incidents.
+          </p>
+        </div>
+        {hasPerm('statistics:import') && (
+          <button
+            type="button"
+            onClick={() => setImportOpen((v) => !v)}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Import Authorized CSV</span>
+          </button>
+        )}
+      </div>
+
+      {importOpen && (
+        <div className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg flex flex-col gap-3">
+          <input
+            value={sourceName}
+            onChange={(e) => setSourceName(e.target.value)}
+            placeholder="Official Source Attribution"
+            className="px-3 py-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-body-md"
+          />
+          <textarea
+            rows={4}
+            value={csvContent}
+            onChange={(e) => setCsvContent(e.target.value)}
+            className="px-3 py-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border font-mono text-mono-sm"
+          />
+          <button
+            type="button"
+            onClick={() => importMutation.mutate()}
+            className="self-start px-4 py-2 rounded bg-verified/20 border border-verified/40 text-verified-text font-label text-label-md"
+          >
+            Import Dataset
+          </button>
+        </div>
+      )}
+
+      {/* Published Historical Comparison (2023-24 vs 2025-26) */}
+      {histComp && (
+        <section className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg flex flex-col gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-light-border dark:border-dark-border">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span className="px-2 py-0.5 rounded-sm bg-light-primary/15 dark:bg-dark-primary/15 text-light-primary dark:text-info-text font-mono text-mono-sm">
+                  {histComp.dataClassification}
+                </span>
+                <span className="px-2 py-0.5 rounded-sm bg-moderate/15 text-moderate font-mono text-mono-sm">
+                  {histComp.verificationState}
+                </span>
+              </div>
+              <h2 className="font-headline text-headline-md">
+                Telangana Historical Crime Comparison (2023–24 vs 2025–26)
+              </h2>
+              <p className="font-body text-body-sm text-light-muted dark:text-dark-muted mt-0.5">
+                {histComp.disclaimer}
+              </p>
+            </div>
+            <div className="text-right font-mono text-mono-sm text-light-muted dark:text-dark-muted">
+              <div>Attribution: {histComp.originalAttribution} · Date: {histComp.sourceDate}</div>
+              <a
+                href={histComp.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-light-primary dark:text-info-text hover:underline mt-0.5"
+              >
+                <span>NewKerala Source Reference</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+            <div className="p-4 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary">
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-label text-label-md">Telangana Overall Registered Crime</span>
+                <span className="font-mono text-mono-sm text-high-text">+{overallItem?.percentageChange ?? 7.15}%</span>
+              </div>
+              <div className="h-48">
+                <Bar
+                  data={{
+                    labels: ['2023–24', '2025–26'],
+                    datasets: [
+                      {
+                        label: 'Reported Cases',
+                        data: [overallItem?.period2023_24 ?? 265377, overallItem?.period2025_26 ?? 284363],
+                        backgroundColor: ['#64748B', '#3B82F6'],
+                      },
+                    ],
+                  }}
+                  options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }}
+                />
+              </div>
+            </div>
+
+            <div className="p-4 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary">
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-label text-label-md">Narcotics Cases Comparison (2023–24 vs 2025–26)</span>
+                <span className="font-mono text-mono-sm text-critical-text">Warangal +142.31% · Cyberabad +90.98%</span>
+              </div>
+              <div className="h-48">
+                <Bar
+                  data={{
+                    labels: narcoticsItems.map((n) => n.jurisdiction),
+                    datasets: [
+                      {
+                        label: '2023–24',
+                        data: narcoticsItems.map((n) => n.period2023_24 ?? 0),
+                        backgroundColor: '#64748B',
+                      },
+                      {
+                        label: '2025–26',
+                        data: narcoticsItems.map((n) => n.period2025_26 ?? 0),
+                        backgroundColor: '#F97316',
+                      },
+                    ],
+                  }}
+                  options={{ responsive: true, maintainAspectRatio: false }}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border overflow-hidden">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-light-border dark:border-dark-border font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase">
+              <th className="py-2.5 px-4">Source Attribution</th>
+              <th className="py-2.5 px-4">Period</th>
+              <th className="py-2.5 px-4">Jurisdiction</th>
+              <th className="py-2.5 px-4">Category</th>
+              <th className="py-2.5 px-4">Reported</th>
+              <th className="py-2.5 px-4">Change %</th>
+              <th className="py-2.5 px-4">Classification</th>
+              <th className="py-2.5 px-4">Imported (IST)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-light-border dark:divide-dark-border text-body-sm">
+            {isLoading ? (
+              <tr>
+                <td colSpan={8} className="py-8 text-center text-light-muted dark:text-dark-muted">Loading...</td>
+              </tr>
+            ) : (
+              (stats ?? []).map((s) => (
+                <tr key={s.id}>
+                  <td className="py-2.5 px-4 font-label">
+                    <div>{s.sourceName}</div>
+                    {s.originalAttribution && (
+                      <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">
+                        By {s.originalAttribution} {s.sourceDate ? `· ${s.sourceDate}` : ''}
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-4 font-mono">{s.reportingPeriod || s.publicationYear}</td>
+                  <td className="py-2.5 px-4">{s.districtName}</td>
+                  <td className="py-2.5 px-4">{s.categoryName}</td>
+                  <td className="py-2.5 px-4 font-mono">{s.reportedCount > 0 ? s.reportedCount.toLocaleString('en-IN') : 'Rate Only'}</td>
+                  <td className="py-2.5 px-4 font-mono text-high-text">
+                    {s.percentageChange != null ? `+${s.percentageChange}%` : '—'}
+                  </td>
+                  <td className="py-2.5 px-4 font-mono text-mono-sm">
+                    {s.verificationState || 'OFFICIAL_REFERENCE'}
+                  </td>
+                  <td className="py-2.5 px-4 font-mono text-mono-sm">{formatISTDateTime(s.importedAt)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

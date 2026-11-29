@@ -1,6 +1,8 @@
 import { Router } from 'express';
+import { asyncHandler } from '../middleware/asyncHandler';
 import { authenticate, requirePermission } from '../middleware/auth';
 import { validateBody } from '../middleware/validate';
+import { toOfficialStatisticRecord, officialStatisticLabels } from '../repositories/databaseRecords';
 import { dataStore } from '../repositories/dataStore';
 import { parseOfficialStatisticsCsv } from '../integrations/externalServices';
 import { sendSuccess } from '../utils/formatters';
@@ -9,9 +11,32 @@ import { importStatsSchema } from '../validators/schemas';
 const router = Router();
 router.use(authenticate);
 
-router.get('/', requirePermission('statistics:read'), (req, res) => {
+router.get('/', requirePermission('statistics:read'), asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
-  const year = req.query.year ? Number(req.query.year) : null;
+  const requestedYear = req.query.year ? Number(req.query.year) : null;
+  const year = requestedYear !== null && Number.isInteger(requestedYear) ? requestedYear : null;
+  if (dataStore.prisma) {
+    const records = await dataStore.prisma.officialStatistic.findMany({
+      where: {
+        ...(year ? { publicationYear: year } : {}),
+        ...(district && district !== 'ALL'
+          ? {
+            OR: [
+              { districtId: district },
+              { jurisdictionLabel: { equals: district, mode: 'insensitive' } },
+              { district: { is: { name: { equals: district, mode: 'insensitive' } } } },
+              { geography: { is: { name: { equals: district, mode: 'insensitive' } } } },
+            ],
+          }
+          : {}),
+      },
+      include: officialStatisticLabels,
+      orderBy: { publicationYear: 'desc' },
+    });
+    return sendSuccess(res, records.map(toOfficialStatisticRecord), {
+      provenanceNotice: 'Source-attributed official reference statistics are kept strictly separate from synthetic demonstration incidents.',
+    });
+  }
   const stats = dataStore.getState().officialStatistics.filter((s) => {
     if (district && district !== 'ALL' && s.districtId !== district && s.districtName?.toLowerCase() !== district.toLowerCase()) return false;
     if (year && s.publicationYear !== year) return false;
@@ -20,10 +45,12 @@ router.get('/', requirePermission('statistics:read'), (req, res) => {
   return sendSuccess(res, stats, {
     provenanceNotice: 'Source-attributed official reference statistics are kept strictly separate from synthetic demonstration incidents.',
   });
-});
+}));
 
-router.get('/districts', requirePermission('statistics:read'), (_req, res) => {
-  const stats = dataStore.getState().officialStatistics;
+router.get('/districts', requirePermission('statistics:read'), asyncHandler(async (_req, res) => {
+  const stats = dataStore.prisma
+    ? (await dataStore.prisma.officialStatistic.findMany({ include: officialStatisticLabels })).map(toOfficialStatisticRecord)
+    : dataStore.getState().officialStatistics;
   const grouped = new Map<string, { districtName: string; reportedCount: number; chargeSheetedCount: number }>();
   for (const s of stats) {
     const name = s.districtName ?? 'Unknown';
@@ -33,10 +60,12 @@ router.get('/districts', requirePermission('statistics:read'), (_req, res) => {
     grouped.set(name, cur);
   }
   return sendSuccess(res, Array.from(grouped.values()));
-});
+}));
 
-router.get('/categories', requirePermission('statistics:read'), (_req, res) => {
-  const stats = dataStore.getState().officialStatistics;
+router.get('/categories', requirePermission('statistics:read'), asyncHandler(async (_req, res) => {
+  const stats = dataStore.prisma
+    ? (await dataStore.prisma.officialStatistic.findMany({ include: officialStatisticLabels })).map(toOfficialStatisticRecord)
+    : dataStore.getState().officialStatistics;
   const grouped = new Map<string, { categoryName: string; reportedCount: number }>();
   for (const s of stats) {
     const name = s.categoryName ?? 'Other';
@@ -45,12 +74,19 @@ router.get('/categories', requirePermission('statistics:read'), (_req, res) => {
     grouped.set(name, cur);
   }
   return sendSuccess(res, Array.from(grouped.values()));
-});
+}));
 
-router.get('/sources', requirePermission('statistics:read'), (_req, res) => {
+router.get('/sources', requirePermission('statistics:read'), asyncHandler(async (_req, res) => {
+  if (dataStore.prisma) {
+    const records = await dataStore.prisma.officialStatistic.findMany({
+      select: { sourceName: true },
+      distinct: ['sourceName'],
+    });
+    return sendSuccess(res, records.map((record) => record.sourceName));
+  }
   const sources = Array.from(new Set(dataStore.getState().officialStatistics.map((s) => s.sourceName)));
   return sendSuccess(res, sources);
-});
+}));
 
 router.get('/historical-comparison', requirePermission('statistics:read'), (_req, res) => {
   return sendSuccess(res, {
@@ -103,21 +139,63 @@ router.get('/historical-comparison', requirePermission('statistics:read'), (_req
   });
 });
 
-router.post('/import', requirePermission('statistics:import'), validateBody(importStatsSchema), (req, res) => {
+router.post('/import', requirePermission('statistics:import'), validateBody(importStatsSchema), asyncHandler(async (req, res) => {
   const state = dataStore.getState();
-  const rows = parseOfficialStatisticsCsv(req.body.csvContent, req.body.sourceName, state.districts, state.categories);
-  state.officialStatistics.unshift(...rows);
+  const [districts, categories] = dataStore.prisma
+    ? await Promise.all([
+      dataStore.prisma.district.findMany({ select: { id: true, name: true } }),
+      dataStore.prisma.crimeCategory.findMany({ select: { id: true, name: true } }),
+    ])
+    : [state.districts, state.categories];
+  const rows = parseOfficialStatisticsCsv(req.body.csvContent, req.body.sourceName, districts, categories);
 
-  dataStore.addAuditLog({
-    userId: req.user?.id,
-    userName: req.user?.fullName,
-    action: 'OFFICIAL_STATS_IMPORTED',
-    entityType: 'OFFICIAL_STATISTICS',
-    details: { sourceName: req.body.sourceName, importedRows: rows.length },
-    ipAddress: req.ip,
-  });
+  if (dataStore.prisma) {
+    await dataStore.prisma.$transaction(async (transaction) => {
+      if (rows.length > 0) {
+        await transaction.officialStatistic.createMany({
+          data: rows.map((row) => ({
+            id: row.id,
+            sourceName: row.sourceName,
+            publicationYear: row.publicationYear,
+            districtId: row.districtId ?? null,
+            jurisdictionLabel: row.districtName ?? null,
+            categoryId: row.categoryId ?? null,
+            categoryLabel: row.categoryName ?? null,
+            reportingYear: row.publicationYear,
+            reportedCount: row.reportedCount,
+            chargeSheetedCount: row.chargeSheetedCount ?? null,
+            convictionRate: row.convictionRate ?? null,
+            sourceUrl: row.sourceUrl ?? null,
+            importedAt: new Date(row.importedAt),
+            isOfficial: row.isOfficial,
+            classification: row.dataClassification ?? 'IMPORTED_CSV',
+            notes: row.notes ?? null,
+          })),
+        });
+      }
+      await transaction.auditLog.create({
+        data: {
+          userId: req.user?.id,
+          action: 'OFFICIAL_STATS_IMPORTED',
+          entityType: 'OFFICIAL_STATISTICS',
+          details: { sourceName: req.body.sourceName, importedRows: rows.length },
+          ipAddress: req.ip,
+        },
+      });
+    });
+  } else {
+    state.officialStatistics.unshift(...rows);
+    dataStore.addAuditLog({
+      userId: req.user?.id,
+      userName: req.user?.fullName,
+      action: 'OFFICIAL_STATS_IMPORTED',
+      entityType: 'OFFICIAL_STATISTICS',
+      details: { sourceName: req.body.sourceName, importedRows: rows.length },
+      ipAddress: req.ip,
+    });
+  }
 
   return sendSuccess(res, { importedCount: rows.length, rows }, {}, 201);
-});
+}));
 
 export default router;

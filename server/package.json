@@ -9,7 +9,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate deploy",
+    "datasets:preview": "tsx src/scripts/importCleanedDatasets.ts",
+    "datasets:import": "tsx src/scripts/importCleanedDatasets.ts --commit",
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {

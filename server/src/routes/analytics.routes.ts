@@ -1,22 +1,46 @@
 import { Router } from 'express';
+import { asyncHandler } from '../middleware/asyncHandler';
 import { authenticate, requirePermission } from '../middleware/auth';
 import { dataStore } from '../repositories/dataStore';
+import { findDatabaseIncidents } from '../repositories/incidentsRepository';
 import { computeTrendSummary, detectSpatialHotspots } from '../intelligence/engine';
 import { sendSuccess } from '../utils/formatters';
 
 const router = Router();
 router.use(authenticate, requirePermission('analytics:read'));
 
-function getScopedIncidents(district?: string) {
+async function getScopedIncidents(district?: string) {
+  if (dataStore.prisma) {
+    return findDatabaseIncidents(dataStore.prisma, {
+      district: district && district !== 'ALL' ? district : undefined,
+    });
+  }
   const all = dataStore.getState().incidents;
   if (!district || district === 'ALL') return all;
   return all.filter((i) => i.districtId === district || i.districtName?.toLowerCase() === district.toLowerCase());
 }
 
-router.get('/crime-trends', (req, res) => {
+async function getIntelligenceConfig() {
+  if (!dataStore.prisma) return dataStore.getIntelligenceConfig();
+  const settings = await dataStore.prisma.systemSetting.findMany({
+    where: { key: { in: ['hotspot_radius_meters', 'hotspot_min_incidents', 'alert_surge_threshold_pct'] } },
+    select: { key: true, value: true },
+  });
+  const valueFor = (key: string, fallback: number) => {
+    const value = settings.find((setting) => setting.key === key)?.value;
+    return typeof value === 'number' ? value : fallback;
+  };
+  return {
+    hotspotRadiusMeters: valueFor('hotspot_radius_meters', 1800),
+    hotspotMinIncidents: valueFor('hotspot_min_incidents', 4),
+    alertSurgeThresholdPct: valueFor('alert_surge_threshold_pct', 45),
+  };
+}
+
+router.get('/crime-trends', asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
   const granularity = (req.query.granularity as string) || 'monthly';
-  const incidents = getScopedIncidents(district);
+  const incidents = await getScopedIncidents(district);
 
   if (granularity === 'daily') {
     return sendSuccess(res, computeTrendSummary(incidents, 30));
@@ -39,14 +63,18 @@ router.get('/crime-trends', (req, res) => {
     granularity: 'monthly',
     series: Array.from(monthMap.entries()).map(([month, count]) => ({ month, count })),
   });
-});
+}));
 
-router.get('/category-distribution', (req, res) => {
+router.get('/category-distribution', asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
-  const incidents = getScopedIncidents(district);
-  const state = dataStore.getState();
+  const [incidents, categories] = await Promise.all([
+    getScopedIncidents(district),
+    dataStore.prisma
+      ? dataStore.prisma.crimeCategory.findMany({ orderBy: { name: 'asc' } })
+      : Promise.resolve(dataStore.getState().categories),
+  ]);
 
-  const dist = state.categories
+  const dist = categories
     .map((cat) => {
       const list = incidents.filter((i) => i.categoryId === cat.id);
       return {
@@ -61,9 +89,28 @@ router.get('/category-distribution', (req, res) => {
     .sort((a, b) => b.count - a.count);
 
   return sendSuccess(res, dist);
-});
+}));
 
-router.get('/district-comparison', (_req, res) => {
+router.get('/district-comparison', asyncHandler(async (_req, res) => {
+  if (dataStore.prisma) {
+    const [districts, incidents] = await Promise.all([
+      dataStore.prisma.district.findMany({ orderBy: { name: 'asc' } }),
+      findDatabaseIncidents(dataStore.prisma, {}),
+    ]);
+    const rows = districts.map((district) => {
+      const list = incidents.filter((incident) => incident.districtId === district.id);
+      return {
+        districtId: district.id,
+        districtName: district.name,
+        code: district.code,
+        total: list.length,
+        verified: list.filter((incident) => incident.verificationStatus === 'VERIFIED').length,
+        pending: list.filter((incident) => incident.verificationStatus === 'PENDING' || incident.verificationStatus === 'UNDER_REVIEW').length,
+        criticalOrHigh: list.filter((incident) => incident.severity === 'HIGH' || incident.severity === 'CRITICAL').length,
+      };
+    }).sort((a, b) => b.total - a.total);
+    return sendSuccess(res, rows);
+  }
   const state = dataStore.getState();
   const rows = state.districts
     .map((d) => {
@@ -80,11 +127,11 @@ router.get('/district-comparison', (_req, res) => {
     })
     .sort((a, b) => b.total - a.total);
   return sendSuccess(res, rows);
-});
+}));
 
-router.get('/time-analysis', (req, res) => {
+router.get('/time-analysis', asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
-  const incidents = getScopedIncidents(district);
+  const incidents = await getScopedIncidents(district);
 
   const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, label: `${String(hour).padStart(2, '0')}:00 IST`, count: 0 }));
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -99,18 +146,18 @@ router.get('/time-analysis', (req, res) => {
   }
 
   return sendSuccess(res, { hourly, dayOfWeek });
-});
+}));
 
-router.get('/hotspots', (req, res) => {
+router.get('/hotspots', asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
-  const incidents = getScopedIncidents(district);
-  const hotspots = detectSpatialHotspots(incidents, dataStore.getIntelligenceConfig());
+  const incidents = await getScopedIncidents(district);
+  const hotspots = detectSpatialHotspots(incidents, await getIntelligenceConfig());
   return sendSuccess(res, hotspots);
-});
+}));
 
-router.get('/seasonal-patterns', (req, res) => {
+router.get('/seasonal-patterns', asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
-  const incidents = getScopedIncidents(district);
+  const incidents = await getScopedIncidents(district);
   const seasons = {
     'Winter (Dec-Feb)': 0,
     'Summer (Mar-May)': 0,
@@ -128,17 +175,21 @@ router.get('/seasonal-patterns', (req, res) => {
     res,
     Object.entries(seasons).map(([season, count]) => ({ season, count }))
   );
-});
+}));
 
-router.get('/crime-growth', (req, res) => {
+router.get('/crime-growth', asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
-  const incidents = getScopedIncidents(district);
-  const state = dataStore.getState();
+  const [incidents, categories] = await Promise.all([
+    getScopedIncidents(district),
+    dataStore.prisma
+      ? dataStore.prisma.crimeCategory.findMany({ orderBy: { name: 'asc' } })
+      : Promise.resolve(dataStore.getState().categories),
+  ]);
   const now = Date.now();
   const cutoff30 = now - 30 * 86400000;
   const cutoff60 = now - 60 * 86400000;
 
-  const byCategory = state.categories.map((cat) => {
+  const byCategory = categories.map((cat) => {
     const cur = incidents.filter((i) => i.categoryId === cat.id && new Date(i.incidentAt).getTime() >= cutoff30).length;
     const prev = incidents.filter((i) => i.categoryId === cat.id && new Date(i.incidentAt).getTime() >= cutoff60 && new Date(i.incidentAt).getTime() < cutoff30).length;
     const growthPct = prev === 0 ? (cur > 0 ? 100 : 0) : Number((((cur - prev) / prev) * 100).toFixed(1));
@@ -146,7 +197,7 @@ router.get('/crime-growth', (req, res) => {
   });
 
   return sendSuccess(res, byCategory.sort((a, b) => b.growthPct - a.growthPct));
-});
+}));
 
 router.get('/narcotics-trends', (_req, res) => {
   return sendSuccess(res, {

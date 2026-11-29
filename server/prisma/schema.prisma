@@ -58,6 +58,58 @@ enum NotificationPriority {
   CRITICAL
 }
 
+enum TelanganaGeographyLevel {
+  STATE
+  DISTRICT
+}
+
+enum DataImportBatchStatus {
+  RECEIVED
+  VALIDATING
+  READY
+  IMPORTING
+  COMPLETED
+  PARTIAL
+  FAILED
+  ROLLED_BACK
+}
+
+enum DataImportDatasetKind {
+  OFFICIAL_STATISTICS
+  NEWS_ARTICLES
+  NEWS_EVENT_CLUSTERS
+  MANIFEST
+}
+
+enum DataImportRowStatus {
+  STAGED
+  VALIDATED
+  IMPORTED
+  SKIPPED_DUPLICATE
+  OUT_OF_SCOPE
+  REJECTED
+  METADATA_ONLY
+}
+
+model TelanganaGeography {
+  id                 String                   @id @default(uuid())
+  name               String
+  normalizedName     String                   @map("normalized_name")
+  level              TelanganaGeographyLevel
+  parentId           String?                  @map("parent_id")
+  parent             TelanganaGeography?      @relation("TelanganaGeographyHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children           TelanganaGeography[]     @relation("TelanganaGeographyHierarchy")
+  canonicalKey       String                   @unique @map("canonical_key")
+  officialStatistics OfficialStatistic[]
+  newsArticles       NewsArticle[]
+  crimeEventClusters CrimeEventCluster[]
+  createdAt          DateTime                 @default(now()) @map("created_at")
+
+  @@index([parentId, level])
+  @@index([level, normalizedName])
+  @@map("telangana_geographies")
+}
+
 model Role {
   id          String   @id @default(uuid())
   name        RoleName @unique
@@ -92,6 +144,7 @@ model User {
   auditLogs          AuditLog[]
   savedFilters       SavedFilter[]
   updatedSettings    SystemSetting[]
+  importBatches   DataImportBatch[]
   createdAt          DateTime               @default(now()) @map("created_at")
   updatedAt          DateTime               @updatedAt @map("updated_at")
 
@@ -121,6 +174,7 @@ model District {
   earlyWarnings      EarlyWarning[]
   crimeReports       CrimeReport[]
   officialStatistics OfficialStatistic[]
+  eventClusters     CrimeEventCluster[]
 
   @@map("districts")
 }
@@ -190,6 +244,7 @@ model CrimeCategory {
   crimePatterns         CrimePattern[]
   earlyWarnings         EarlyWarning[]
   officialStatistics    OfficialStatistic[]
+  eventClusters     CrimeEventCluster[]
 
   @@map("crime_categories")
 }
@@ -215,6 +270,7 @@ model Incident {
   locality           String
   latitude           Float
   longitude          Float
+  geom               Unsupported("geometry(Point, 4326)")?
   severity           IncidentSeverity
   verificationStatus VerificationStatus     @default(PENDING) @map("verification_status")
   dataSourceType     DataSourceType         @default(DEMO_DATA) @map("data_source_type")
@@ -233,6 +289,7 @@ model Incident {
   @@index([incidentAt(sort: Desc)])
   @@index([districtId, categoryId, severity, verificationStatus])
   @@index([latitude, longitude])
+  @@index([geom], type: Gist)
   @@map("incidents")
 }
 
@@ -295,9 +352,15 @@ model NewsArticle {
   publishedAt      DateTime       @map("published_at")
   districtId       String?        @map("district_id")
   district         District?      @relation(fields: [districtId], references: [id])
+  geographyId      String?        @map("geography_id")
+  geography        TelanganaGeography? @relation(fields: [geographyId], references: [id])
+  districtLabel    String?        @map("district_label")
+  stateCode        String?        @map("state_code")
+  stateBasis       String?        @map("state_basis")
   locality         String?
   categoryId       String?        @map("category_id")
   category         CrimeCategory? @relation(fields: [categoryId], references: [id])
+  categoryLabel    String?        @map("category_label")
   relevanceScore   Float          @default(0.5) @map("relevance_score")
   trustLevel       String         @default("REGIONAL_MEDIA") @map("trust_level")
   isCorroborated   Boolean        @default(false) @map("is_corroborated")
@@ -305,11 +368,62 @@ model NewsArticle {
   linkedIncident   Incident?      @relation(fields: [linkedIncidentId], references: [id])
   contentHash      String         @unique @map("content_hash")
   isDemo           Boolean        @default(true) @map("is_demo")
+  datePrecision    String?        @map("date_precision")
+  sourceMetadata   Json?          @map("source_metadata")
   createdAt        DateTime       @default(now()) @map("created_at")
+  importRows       DataImportRow[]
+  eventMemberships CrimeEventClusterArticle[]
 
   @@index([publishedAt(sort: Desc)])
   @@index([districtId, categoryId])
   @@map("news_articles")
+}
+
+model CrimeEventCluster {
+  id                  String                      @id @default(uuid())
+  sourceNamespace     String                      @default("cleaned_news") @map("source_namespace")
+  sourceClusterId     String                      @map("source_cluster_id")
+  firstPublishedAt    DateTime                    @map("first_published_at")
+  lastPublishedAt     DateTime                    @map("last_published_at")
+  datePrecision       String                      @map("date_precision")
+  categoryLabel       String                      @map("category_label")
+  categoryId          String?                     @map("category_id")
+  category            CrimeCategory?              @relation(fields: [categoryId], references: [id])
+  stateCode           String?                     @map("state_code")
+  districtLabel       String?                     @map("district_label")
+  districtId          String?                     @map("district_id")
+  district            District?                   @relation(fields: [districtId], references: [id])
+  geographyId         String?                     @map("geography_id")
+  geography           TelanganaGeography?         @relation(fields: [geographyId], references: [id])
+  locality            String?
+  victimGroup         String?                     @map("victim_group")
+  sourceArticleCount  Int                         @map("source_article_count")
+  sourcePublisherCount Int                        @map("source_publisher_count")
+  publishers          Json
+  exampleUrl          String                      @map("example_url")
+  sourceMetadata      Json?                       @map("source_metadata")
+  isDemo              Boolean                     @default(false) @map("is_demo")
+  createdAt           DateTime                    @default(now()) @map("created_at")
+  updatedAt           DateTime                    @updatedAt @map("updated_at")
+  importRows          DataImportRow[]
+  articles            CrimeEventClusterArticle[]
+
+  @@unique([sourceNamespace, sourceClusterId])
+  @@index([geographyId, firstPublishedAt])
+  @@index([categoryId, firstPublishedAt])
+  @@map("crime_event_clusters")
+}
+
+model CrimeEventClusterArticle {
+  clusterId     String           @map("cluster_id")
+  cluster       CrimeEventCluster @relation(fields: [clusterId], references: [id], onDelete: Restrict)
+  newsArticleId String           @map("news_article_id")
+  newsArticle   NewsArticle      @relation(fields: [newsArticleId], references: [id], onDelete: Restrict)
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  @@id([clusterId, newsArticleId])
+  @@index([newsArticleId])
+  @@map("crime_event_cluster_articles")
 }
 
 model CrimePattern {
@@ -418,18 +532,96 @@ model OfficialStatistic {
   publicationYear    Int            @map("publication_year")
   districtId         String?        @map("district_id")
   district           District?      @relation(fields: [districtId], references: [id])
+  geographyId        String?        @map("geography_id")
+  geography          TelanganaGeography? @relation(fields: [geographyId], references: [id])
+  jurisdictionLabel  String?        @map("jurisdiction_label")
+  geographyLevel     TelanganaGeographyLevel? @map("geography_level")
   categoryId         String?        @map("category_id")
   category           CrimeCategory? @relation(fields: [categoryId], references: [id])
+  categoryLabel      String?        @map("category_label")
+  reportingYear      Int?           @map("reporting_year")
   reportedCount      Int            @map("reported_count")
   chargeSheetedCount Int?           @map("charge_sheeted_count")
   convictionRate     Float?         @map("conviction_rate")
   sourceUrl          String?        @map("source_url")
   importedAt         DateTime       @default(now()) @map("imported_at")
   isOfficial         Boolean        @default(false) @map("is_official")
+  classification     String         @default("LEGACY_UNCLASSIFIED")
+  naturalKey         String?        @unique @map("natural_key")
   notes              String?
+  importRows         DataImportRow[]
 
   @@index([publicationYear, districtId])
+  @@index([reportingYear, geographyId, categoryLabel])
   @@map("official_statistics")
+}
+
+model DataImportBatch {
+  id                 String                @id @default(uuid())
+  status             DataImportBatchStatus @default(RECEIVED)
+  requestedById      String?               @map("requested_by_id")
+  requestedBy        User?                 @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+  startedAt          DateTime              @default(now()) @map("started_at")
+  finishedAt         DateTime?             @map("finished_at")
+  sourceRowCount     Int                   @default(0) @map("source_row_count")
+  insertedCount      Int                   @default(0) @map("inserted_count")
+  skippedCount       Int                   @default(0) @map("skipped_count")
+  rejectedCount      Int                   @default(0) @map("rejected_count")
+  outOfScopeCount    Int                   @default(0) @map("out_of_scope_count")
+  sourceBundleSha256  String?               @unique @map("source_bundle_sha256")
+  errorSummary       String?               @map("error_summary")
+  files              DataImportFile[]
+  createdAt          DateTime              @default(now()) @map("created_at")
+
+  @@index([status, startedAt])
+  @@map("data_import_batches")
+}
+
+model DataImportFile {
+  id                 String                @id @default(uuid())
+  batchId            String                @map("batch_id")
+  batch              DataImportBatch       @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  fileName           String                @map("file_name")
+  datasetKind        DataImportDatasetKind  @map("dataset_kind")
+  fileSha256         String                @map("file_sha256")
+  publisher          String?
+  sourceUrl          String?               @map("source_url")
+  geographicalCoverage String?             @map("geographical_coverage")
+  yearDateCoverage   String?               @map("year_date_coverage")
+  transformations    String?
+  rowCount           Int                   @default(0) @map("row_count")
+  rows               DataImportRow[]
+  createdAt          DateTime              @default(now()) @map("created_at")
+
+  @@unique([batchId, fileName])
+  @@index([datasetKind, fileSha256])
+  @@map("data_import_files")
+}
+
+model DataImportRow {
+  id                  String                @id @default(uuid())
+  sourceFileId        String                @map("source_file_id")
+  sourceFile          DataImportFile        @relation(fields: [sourceFileId], references: [id], onDelete: Restrict)
+  sourceRowNumber     Int                   @map("source_row_number")
+  sourceRecordKey     String?               @map("source_record_key")
+  rawRow              Json                  @map("raw_row")
+  normalizedRow       Json?                 @map("normalized_row")
+  status              DataImportRowStatus   @default(STAGED)
+  outcomeReason       String?               @map("outcome_reason")
+  officialStatisticId String?               @map("official_statistic_id")
+  officialStatistic   OfficialStatistic?    @relation(fields: [officialStatisticId], references: [id], onDelete: Restrict)
+  newsArticleId       String?               @map("news_article_id")
+  newsArticle         NewsArticle?          @relation(fields: [newsArticleId], references: [id], onDelete: Restrict)
+  eventClusterId      String?               @map("event_cluster_id")
+  eventCluster        CrimeEventCluster?     @relation(fields: [eventClusterId], references: [id], onDelete: Restrict)
+  createdAt           DateTime              @default(now()) @map("created_at")
+
+  @@unique([sourceFileId, sourceRowNumber])
+  @@index([status, sourceFileId])
+  @@index([officialStatisticId])
+  @@index([newsArticleId])
+  @@index([eventClusterId])
+  @@map("data_import_rows")
 }
 
 model SavedFilter {

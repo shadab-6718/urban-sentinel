@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { NewsArticleRecord, OfficialStatisticRecord } from '../types';
+import { newsContentHash } from './newsIdentity';
 
 export interface NewsSyncResult {
   provider: string;
@@ -37,7 +38,7 @@ export async function syncTelanganaCrimeNews(
       let dedup = 0;
 
       for (const item of json.articles ?? []) {
-        const hash = crypto.createHash('sha256').update(`${item.title}|${item.url}`).digest('hex').slice(0, 24);
+        const hash = newsContentHash(item.url);
         if (existingHashes.has(hash)) {
           dedup += 1;
           continue;

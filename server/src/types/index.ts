@@ -106,6 +106,7 @@ export interface IncidentRecord {
   firNumber?: string | null;
   categoryId: string;
   categoryName?: string;
+  categoryIsSensitive?: boolean;
   title: string;
   description: string;
   incidentAt: string;
@@ -142,9 +143,13 @@ export interface NewsArticleRecord {
   publishedAt: string;
   districtId?: string | null;
   districtName?: string | null;
+  districtLabel?: string | null;
+  stateCode?: string | null;
+  stateBasis?: string | null;
   locality?: string | null;
   categoryId?: string | null;
   categoryName?: string | null;
+  categoryLabel?: string | null;
   relevanceScore: number;
   trustLevel: string;
   isCorroborated: boolean;
@@ -226,7 +231,7 @@ export interface OfficialStatisticRecord {
   originalAttribution?: string | null;
   sourceDate?: string | null;
   reportingPeriod?: string | null;
-  dataClassification?: 'PUBLISHED_HISTORICAL_STATISTICS' | 'OFFICIAL_REFERENCE';
+  dataClassification?: 'PUBLISHED_HISTORICAL_STATISTICS' | 'OFFICIAL_REFERENCE' | 'OFFICIAL_AGGREGATE';
   verificationState?: 'VERIFIED_OFFICIAL' | 'SUBJECT_TO_SOURCE_VERIFICATION';
   commissionerate?: string | null;
   percentageChange?: number | null;

@@ -62,6 +62,32 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
     return sendError(res, 401, 'INVALID_TOKEN', 'Invalid or expired authentication token');
   }
 
+  if (dataStore.prisma) {
+    void dataStore.prisma.user.findUnique({
+      where: { id: payload.sub },
+      include: { role: { select: { name: true } } },
+    }).then((user) => {
+      if (!user || !user.isActive) {
+        sendError(res, 401, 'ACCOUNT_INACTIVE', 'User account is inactive or not found');
+        return;
+      }
+
+      req.user = {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        badgeNumber: user.badgeNumber,
+        phone: user.phone,
+        role: user.role.name,
+        assignedDistrictId: user.assignedDistrictId,
+        isActive: user.isActive,
+        themePreference: user.themePreference,
+      };
+      next();
+    }).catch(next);
+    return;
+  }
+
   const user = dataStore.getState().users.find((u) => u.id === payload.sub);
   if (!user || !user.isActive) {
     return sendError(res, 401, 'ACCOUNT_INACTIVE', 'User account is inactive or not found');

@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { hasPermission } from '../config/rbac';
+import { asyncHandler } from '../middleware/asyncHandler';
 import { authenticate, requirePermission } from '../middleware/auth';
 import { dataStore } from '../repositories/dataStore';
+import { findDatabaseIncidents } from '../repositories/incidentsRepository';
 import { haversineMeters } from '../intelligence/engine';
 import { generalizeCoordinate, sendSuccess } from '../utils/formatters';
 
@@ -34,17 +36,20 @@ function filterGeoIncidents(query: Record<string, unknown>) {
   });
 }
 
-router.get('/incidents', (req, res) => {
+router.get('/incidents', asyncHandler(async (req, res) => {
   const canExact = req.user ? hasPermission(req.user.role, 'geo:exact_coords') : false;
   const state = dataStore.getState();
-  const list = filterGeoIncidents(req.query as Record<string, unknown>);
+  const list = dataStore.prisma
+    ? await findDatabaseIncidents(dataStore.prisma, req.query as Record<string, unknown>)
+    : filterGeoIncidents(req.query as Record<string, unknown>);
 
   const features = list.map((inc) => {
-    const cat = state.categories.find((c) => c.id === inc.categoryId);
     let lat = inc.latitude;
     let lng = inc.longitude;
     let generalized = false;
-    if (!canExact && cat?.isSensitive) {
+    const categoryIsSensitive = inc.categoryIsSensitive
+      ?? state.categories.find((category) => category.id === inc.categoryId)?.isSensitive;
+    if (!canExact && categoryIsSensitive) {
       const g = generalizeCoordinate(lat, lng);
       lat = g.latitude;
       lng = g.longitude;
@@ -80,10 +85,12 @@ router.get('/incidents', (req, res) => {
     type: 'FeatureCollection',
     features,
   });
-});
+}));
 
-router.get('/heatmap', (req, res) => {
-  const list = filterGeoIncidents(req.query as Record<string, unknown>);
+router.get('/heatmap', asyncHandler(async (req, res) => {
+  const list = dataStore.prisma
+    ? await findDatabaseIncidents(dataStore.prisma, req.query as Record<string, unknown>)
+    : filterGeoIncidents(req.query as Record<string, unknown>);
   const weights: Record<string, number> = { LOW: 0.25, MEDIUM: 0.5, HIGH: 0.8, CRITICAL: 1.0 };
   const points = list.map((i) => ({
     lat: i.latitude,
@@ -91,17 +98,65 @@ router.get('/heatmap', (req, res) => {
     intensity: weights[i.severity] ?? 0.5,
   }));
   return sendSuccess(res, points);
-});
+}));
 
-router.get('/risk-zones', (req, res) => {
+router.get('/risk-zones', asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
+  if (dataStore.prisma) {
+    const zones = await dataStore.prisma.riskZone.findMany({
+      where: district && district !== 'ALL'
+        ? {
+          OR: [
+            { districtId: district },
+            { district: { is: { name: { equals: district, mode: 'insensitive' } } } },
+          ],
+        }
+        : {},
+      include: { district: { select: { name: true } } },
+      orderBy: { riskScore: 'desc' },
+    });
+    return sendSuccess(res, zones.map((zone) => ({
+      ...zone,
+      districtName: zone.district.name,
+      calculatedAt: zone.calculatedAt.toISOString(),
+    })));
+  }
   const zones = dataStore.getState().riskZones.filter(
     (z) => !district || district === 'ALL' || z.districtId === district || z.districtName?.toLowerCase() === district.toLowerCase()
   );
   return sendSuccess(res, zones);
-});
+}));
 
-router.get('/district-boundaries', (_req, res) => {
+router.get('/district-boundaries', asyncHandler(async (_req, res) => {
+  if (dataStore.prisma) {
+    const districts = await dataStore.prisma.district.findMany({
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        headquarters: true,
+        centerLat: true,
+        centerLng: true,
+        boundaryGeoJson: true,
+      },
+      orderBy: { name: 'asc' },
+    });
+    return sendSuccess(res, {
+      type: 'FeatureCollection',
+      features: districts.map((district) => ({
+        type: 'Feature',
+        properties: {
+          id: district.id,
+          name: district.name,
+          code: district.code,
+          headquarters: district.headquarters,
+          centerLat: district.centerLat,
+          centerLng: district.centerLng,
+        },
+        geometry: district.boundaryGeoJson,
+      })),
+    });
+  }
   const features = dataStore.getState().districts.map((d) => ({
     type: 'Feature',
     properties: {
@@ -118,10 +173,42 @@ router.get('/district-boundaries', (_req, res) => {
     type: 'FeatureCollection',
     features,
   });
-});
+}));
 
-router.get('/area-summary', (req, res) => {
+router.get('/area-summary', asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
+  if (dataStore.prisma) {
+    const areas = await dataStore.prisma.area.findMany({
+      where: district && district !== 'ALL'
+        ? {
+          OR: [
+            { districtId: district },
+            { district: { is: { name: { equals: district, mode: 'insensitive' } } } },
+          ],
+        }
+        : {},
+      include: {
+        district: { select: { name: true } },
+        _count: { select: { incidents: true } },
+        riskZones: { orderBy: { calculatedAt: 'desc' }, take: 1 },
+      },
+      orderBy: { name: 'asc' },
+    });
+    return sendSuccess(res, areas.map((area) => ({
+      id: area.id,
+      name: area.name,
+      districtId: area.districtId,
+      districtName: area.district.name,
+      mandalId: area.mandalId,
+      policeStationId: area.policeStationId,
+      latitude: area.latitude,
+      longitude: area.longitude,
+      zoneType: area.zoneType,
+      incidentCount: area._count.incidents,
+      riskScore: area.riskZones[0]?.riskScore ?? 0,
+      riskLevel: area.riskZones[0]?.riskLevel ?? 'LOW',
+    })).sort((a, b) => b.incidentCount - a.incidentCount));
+  }
   const state = dataStore.getState();
   const areas = state.areas
     .filter((a) => !district || district === 'ALL' || a.districtId === district)
@@ -138,6 +225,6 @@ router.get('/area-summary', (req, res) => {
     .sort((a, b) => b.incidentCount - a.incidentCount);
 
   return sendSuccess(res, areas);
-});
+}));
 
 export default router;

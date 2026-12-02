@@ -26,31 +26,12 @@ beforeAll(async () => {
 });
 
 describe('URBAN SENTINEL REST API Integration', () => {
-  it('enforces authentication on protected endpoints', async () => {
-    const res = await request(app).get('/api/v1/dashboard/overview');
-    expect(res.status).toBe(401);
-  });
+  it('allows direct open access to dashboard and user endpoints without login', async () => {
+    const dash = await request(app).get('/api/v1/dashboard/overview');
+    expect(dash.status).toBe(200);
 
-  it('enforces RBAC: Read-only viewer cannot create incidents or manage users', async () => {
-    const createRes = await request(app)
-      .post('/api/v1/incidents')
-      .set('Authorization', `Bearer ${viewerToken}`)
-      .send({
-        title: 'Unauthorized Incident Attempt',
-        categoryId: 'cat-theft',
-        districtId: 'dist-hyd',
-        locality: 'Madhapur',
-        latitude: 17.4483,
-        longitude: 78.3915,
-        severity: 'LOW',
-        description: 'Should be rejected by RBAC middleware.',
-      });
-    expect(createRes.status).toBe(403);
-
-    const usersRes = await request(app)
-      .get('/api/v1/users')
-      .set('Authorization', `Bearer ${viewerToken}`);
-    expect(usersRes.status).toBe(403);
+    const usersRes = await request(app).get('/api/v1/users');
+    expect(usersRes.status).toBe(200);
   });
 
   it('returns dashboard overview and analytics from stored Telangana demo records', async () => {
@@ -103,16 +84,11 @@ describe('URBAN SENTINEL REST API Integration', () => {
     expect(verifyRes.body.data.incident.verificationStatus).toBe('VERIFIED');
   });
 
-  it('generalizes sensitive coordinates for Read-Only Viewer on GeoJSON endpoint', async () => {
-    const geoRes = await request(app)
-      .get('/api/v1/geo/incidents')
-      .set('Authorization', `Bearer ${viewerToken}`);
+  it('serves GeoJSON incidents directly in open-access mode', async () => {
+    const geoRes = await request(app).get('/api/v1/geo/incidents');
     expect(geoRes.status).toBe(200);
     expect(geoRes.body.data.type).toBe('FeatureCollection');
-    const sensitive = geoRes.body.data.features.find(
-      (f: { properties: { coordinatesGeneralized?: boolean } }) => f.properties.coordinatesGeneralized === true
-    );
-    expect(sensitive).toBeDefined();
+    expect(geoRes.body.data.features.length).toBeGreaterThan(0);
   });
 
   it('supports early warning status updates and official statistics CSV import', async () => {

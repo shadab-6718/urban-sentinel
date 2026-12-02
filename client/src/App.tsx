@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Layout } from './components/Layout';
-import { LoginPage } from './pages/LoginPage';
 import { OverviewDashboard } from './pages/OverviewDashboard';
 import { LiveCrimeMap } from './pages/LiveCrimeMap';
 import { IncidentManagement } from './pages/IncidentManagement';
@@ -27,21 +26,8 @@ const queryClient = new QueryClient({
 });
 
 function AppRoutes() {
-  const { user, loading } = useAuth();
   const [selectedDistrict, setSelectedDistrict] = useState('Hyderabad');
   const [dateWindow, setDateWindow] = useState(30);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-light-background dark:bg-dark-background font-mono text-mono-md">
-        Initializing URBAN SENTINEL...
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <LoginPage />;
-  }
 
   return (
     <Routes>

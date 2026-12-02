@@ -8,7 +8,6 @@ import {
   CheckSquare,
   LayoutGrid,
   List,
-  LogOut,
   Map as MapIcon,
   Newspaper,
   PanelLeft,
@@ -37,7 +36,7 @@ export function Layout({
   dateWindow,
   setDateWindow,
 }: LayoutProps) {
-  const { user, logout, hasPerm } = useAuth();
+  const { user, hasPerm } = useAuth();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -199,19 +198,11 @@ export function Layout({
                   IST · ASIA/KOLKATA
                 </span>
               </div>
-              <div className="font-body text-body-sm text-light-muted dark:text-dark-muted mb-3">
+              <div className="font-body text-body-sm text-light-muted dark:text-dark-muted">
                 "See Patterns. Detect Risks. Protect Cities."
               </div>
             </>
           )}
-          <button
-            type="button"
-            onClick={() => logout()}
-            className="w-full flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-light-muted dark:text-dark-muted hover:text-critical-text font-label text-label-sm"
-          >
-            <LogOut className="w-3.5 h-3.5 shrink-0" />
-            {!collapsed && <span>Sign Out</span>}
-          </button>
         </div>
       </aside>
 

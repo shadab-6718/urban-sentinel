@@ -88,6 +88,53 @@ router.get('/sources', requirePermission('statistics:read'), asyncHandler(async 
   return sendSuccess(res, sources);
 }));
 
+router.get('/reconciliation', requirePermission('statistics:read'), (_req, res) => {
+  const state = dataStore.getState();
+  const totalIncidents = state.incidents.length;
+  const verifiedTotal = state.incidents.filter((i) => i.verificationStatus === 'VERIFIED').length;
+  const corroboratedTotal = state.newsArticles.filter((n) => n.isCorroborated).length;
+  const pendingTotal = state.incidents.filter(
+    (i) => i.verificationStatus === 'PENDING' || i.verificationStatus === 'UNDER_REVIEW'
+  ).length;
+  const disputedTotal = state.incidents.filter(
+    (i) => i.verificationStatus === 'FLAGGED' || i.verificationStatus === 'REJECTED'
+  ).length;
+
+  const districts = state.districts
+    .map((d) => {
+      const distIncidents = state.incidents.filter((i) => i.districtId === d.id);
+      const verified = distIncidents.filter((i) => i.verificationStatus === 'VERIFIED').length;
+      const openSource = state.newsArticles.filter((n) => n.districtId === d.id).length;
+      const pendingOrDisputed = distIncidents.filter((i) => i.verificationStatus !== 'VERIFIED').length;
+      const total = distIncidents.length;
+      const reconciliationPct = total > 0 ? Number(((verified / total) * 100).toFixed(1)) : 0;
+      return {
+        districtId: d.id,
+        districtName: d.name,
+        verified,
+        openSource,
+        pendingOrDisputed,
+        total,
+        reconciliationPct,
+      };
+    })
+    .filter((d) => d.total > 0 || d.openSource > 0)
+    .sort((a, b) => b.total - a.total);
+
+  return sendSuccess(res, {
+    summary: {
+      totalIncidents,
+      verifiedTotal,
+      verifiedPct: totalIncidents > 0 ? Number(((verifiedTotal / totalIncidents) * 100).toFixed(1)) : 0,
+      corroboratedTotal,
+      pendingTotal,
+      disputedTotal,
+      varianceTotal: pendingTotal + disputedTotal,
+    },
+    districts,
+  });
+});
+
 router.get('/historical-comparison', requirePermission('statistics:read'), (_req, res) => {
   return sendSuccess(res, {
     sourceUrl: 'https://www.newkerala.com/news/a/crime-rate-telangana-up-715-pc-narcotics-cases-886.htm',

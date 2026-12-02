@@ -54,9 +54,24 @@ export function OfficialStatistics() {
     queryFn: async () => (await api.get('/statistics/historical-comparison')).data.data,
   });
 
+  const { data: reconciliation } = useQuery({
+    queryKey: ['official-statistics-reconciliation'],
+    queryFn: async () => (await api.get('/statistics/reconciliation')).data.data,
+  });
+
   const comparisons: HistoricalComparisonItem[] = histComp?.comparisons ?? [];
   const overallItem = comparisons.find((c) => c.id === 'ts-overall');
   const narcoticsItems = comparisons.filter((c) => c.category === 'Narcotics' && c.period2023_24 !== null);
+  const reconSummary = reconciliation?.summary;
+  const reconDistricts: Array<{
+    districtId: string;
+    districtName: string;
+    verified: number;
+    openSource: number;
+    pendingOrDisputed: number;
+    total: number;
+    reconciliationPct: number;
+  }> = reconciliation?.districts ?? [];
 
   const importMutation = useMutation({
     mutationFn: async () => (await api.post('/statistics/import', { sourceName, csvContent })).data.data,
@@ -109,6 +124,113 @@ export function OfficialStatistics() {
             Import Dataset
           </button>
         </div>
+      )}
+
+      {/* 3-KPI Reconciliation Summary (Stitch Official Statistics) */}
+      {reconSummary && (
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <div className="p-gutter-lg rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border">
+            <div className="font-label text-label-sm text-light-muted dark:text-dark-muted uppercase">
+              Officially Verified (Synthetic)
+            </div>
+            <div className="font-headline text-headline-lg font-mono tabular-nums text-verified dark:text-verified-text mt-1">
+              {reconSummary.verifiedTotal}
+            </div>
+            <div className="font-body text-body-sm text-light-muted dark:text-dark-muted mt-1">
+              {reconSummary.verifiedPct}% of {reconSummary.totalIncidents} demo records
+            </div>
+          </div>
+          <div className="p-gutter-lg rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border">
+            <div className="font-label text-label-sm text-light-muted dark:text-dark-muted uppercase">
+              Corroborated / Open-Source
+            </div>
+            <div className="font-headline text-headline-lg font-mono tabular-nums text-info-text mt-1">
+              {reconSummary.corroboratedTotal}
+            </div>
+            <div className="font-body text-body-sm text-light-muted dark:text-dark-muted mt-1">
+              Matched across regional media feeds
+            </div>
+          </div>
+          <div className="p-gutter-lg rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border">
+            <div className="font-label text-label-sm text-light-muted dark:text-dark-muted uppercase">
+              Pending / Disputed Variance
+            </div>
+            <div className="font-headline text-headline-lg font-mono tabular-nums text-moderate mt-1">
+              {reconSummary.varianceTotal}
+            </div>
+            <div className="font-body text-body-sm text-light-muted dark:text-dark-muted mt-1">
+              {reconSummary.pendingTotal} pending · {reconSummary.disputedTotal} flagged/rejected
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Verified vs Open-Source Volume by District + Reconciliation Table */}
+      {reconDistricts.length > 0 && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+          <div className="lg:col-span-6 p-gutter-lg rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border">
+            <div className="flex items-center justify-between mb-gutter-md">
+              <div>
+                <h2 className="font-headline text-headline-sm">Verified vs. Open-Source Volume by District</h2>
+                <p className="font-body text-body-sm text-light-muted dark:text-dark-muted">
+                  Reconciling verified records against open-source media feeds
+                </p>
+              </div>
+              <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">SYNTHETIC</span>
+            </div>
+            <div className="h-64">
+              <Bar
+                data={{
+                  labels: reconDistricts.slice(0, 7).map((d) => d.districtName),
+                  datasets: [
+                    {
+                      label: 'Officially Verified',
+                      data: reconDistricts.slice(0, 7).map((d) => d.verified),
+                      backgroundColor: '#16A34A',
+                    },
+                    {
+                      label: 'Open-Source / Media',
+                      data: reconDistricts.slice(0, 7).map((d) => d.openSource),
+                      backgroundColor: '#38BDF8',
+                    },
+                  ],
+                }}
+                options={{ responsive: true, maintainAspectRatio: false }}
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border overflow-hidden">
+            <div className="px-gutter-lg py-gutter-md border-b border-light-border dark:border-dark-border flex items-center justify-between">
+              <h2 className="font-headline text-headline-sm">District Reconciliation Summary</h2>
+              <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">DEMO BASELINE</span>
+            </div>
+            <div className="overflow-x-auto max-h-72">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-light-surface-secondary dark:bg-dark-surface-secondary border-b border-light-border dark:border-dark-border font-mono text-mono-sm uppercase text-light-muted dark:text-dark-muted">
+                  <tr>
+                    <th className="px-4 py-2">District</th>
+                    <th className="px-4 py-2 text-right">Verified</th>
+                    <th className="px-4 py-2 text-right">Open-Source</th>
+                    <th className="px-4 py-2 text-right">Pending/Disp</th>
+                    <th className="px-4 py-2 text-right">Recon %</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-border dark:divide-dark-border text-body-sm">
+                  {reconDistricts.map((d) => (
+                    <tr key={d.districtId}>
+                      <td className="px-4 py-2 font-label">{d.districtName}</td>
+                      <td className="px-4 py-2 text-right font-mono text-verified-text">{d.verified}</td>
+                      <td className="px-4 py-2 text-right font-mono text-secondary-accent">{d.openSource}</td>
+                      <td className="px-4 py-2 text-right font-mono text-moderate">{d.pendingOrDisputed}</td>
+                      <td className="px-4 py-2 text-right font-mono">{d.reconciliationPct}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       )}
 
       {/* Published Historical Comparison (2023-24 vs 2025-26) */}

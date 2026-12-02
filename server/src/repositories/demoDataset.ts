@@ -597,6 +597,7 @@ export function generateTelanganaDemoDataset(referenceNow = new Date()): SeedBun
     { id: 'set-2', key: 'hotspot_min_incidents', value: 4, description: 'Minimum incidents within radius to qualify as a hotspot cluster', updatedAt: referenceNow.toISOString() },
     { id: 'set-3', key: 'alert_surge_threshold_pct', value: 45, description: 'Percentage surge over 90-day baseline required to trigger an early warning', updatedAt: referenceNow.toISOString() },
     { id: 'set-4', key: 'default_timezone', value: 'Asia/Kolkata', description: 'Display timezone for all timestamps (IST)', updatedAt: referenceNow.toISOString() },
+    { id: 'set-5', key: 'default_jurisdiction', value: 'Hyderabad', description: 'Default Telangana jurisdiction on login', updatedAt: referenceNow.toISOString() },
   ];
 
   return {

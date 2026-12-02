@@ -45,17 +45,26 @@ function routeId(value: string | string[]): string {
 
 // --- Notifications ---
 router.get('/notifications', requirePermission('notifications:read'), asyncHandler(async (req, res) => {
+  const typeFilter = typeof req.query.type === 'string' ? req.query.type : '';
   if (dataStore.prisma) {
-    const list = await dataStore.prisma.notification.findMany({
+    const all = await dataStore.prisma.notification.findMany({
       where: { OR: [{ userId: null }, { userId: req.user!.id }] },
       orderBy: { createdAt: 'desc' },
     });
-    return sendSuccess(res, list, { unreadCount: list.filter((n) => !n.isRead).length });
+    const filtered =
+      !typeFilter || typeFilter === 'ALL'
+        ? all
+        : all.filter((n) => n.type.toUpperCase().includes(typeFilter.toUpperCase()));
+    return sendSuccess(res, filtered, { unreadCount: all.filter((n) => !n.isRead).length });
   }
-  const list = dataStore
+  const all = dataStore
     .getState()
     .notifications.filter((n) => n.userId === null || n.userId === req.user!.id);
-  return sendSuccess(res, list, { unreadCount: list.filter((n) => !n.isRead).length });
+  const filtered =
+    !typeFilter || typeFilter === 'ALL'
+      ? all
+      : all.filter((n) => n.type.toUpperCase().includes(typeFilter.toUpperCase()));
+  return sendSuccess(res, filtered, { unreadCount: all.filter((n) => !n.isRead).length });
 }));
 
 router.patch('/notifications/:id/read', requirePermission('notifications:read'), asyncHandler(async (req, res) => {
@@ -103,15 +112,50 @@ router.get('/users/roles', requirePermission('users:read'), (_req, res) => {
   return sendSuccess(res, roles);
 });
 
-router.get('/users', requirePermission('users:read'), asyncHandler(async (_req, res) => {
+router.get('/users', requirePermission('users:read'), asyncHandler(async (req, res) => {
+  const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
+  const role = typeof req.query.role === 'string' ? req.query.role : '';
+  const state = dataStore.getState();
+
   if (dataStore.prisma) {
-    const users = await dataStore.prisma.user.findMany({
+    const dbUsers = await dataStore.prisma.user.findMany({
       include: { role: { select: { name: true } } },
       orderBy: { email: 'asc' },
     });
-    return sendSuccess(res, users.map(toUserResponse));
+    const mapped = dbUsers
+      .map(toUserResponse)
+      .filter((u) => {
+        if (role && role !== 'ALL' && u.role !== role) return false;
+        if (search) {
+          const distName = state.districts.find((d) => d.id === u.assignedDistrictId)?.name ?? 'Telangana';
+          const hay = `${u.fullName} ${u.email} ${u.badgeNumber ?? ''} ${distName}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      })
+      .map((u) => ({
+        ...u,
+        assignedDistrictName:
+          state.districts.find((d) => d.id === u.assignedDistrictId)?.name ?? 'All Telangana',
+      }));
+    return sendSuccess(res, mapped);
   }
-  const users = dataStore.getState().users.map(({ passwordHash: _ph, ...u }) => u);
+
+  const users = state.users
+    .filter((u) => {
+      if (role && role !== 'ALL' && u.role !== role) return false;
+      if (search) {
+        const distName = state.districts.find((d) => d.id === u.assignedDistrictId)?.name ?? 'Telangana';
+        const hay = `${u.fullName} ${u.email} ${u.badgeNumber ?? ''} ${distName}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    })
+    .map(({ passwordHash: _ph, ...u }) => ({
+      ...u,
+      assignedDistrictName:
+        state.districts.find((d) => d.id === u.assignedDistrictId)?.name ?? 'All Telangana',
+    }));
   return sendSuccess(res, users);
 }));
 

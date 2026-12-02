@@ -65,7 +65,10 @@ function AppRoutes() {
         <Route path="/statistics" element={<OfficialStatistics />} />
         <Route path="/notifications" element={<NotificationCenter />} />
         <Route path="/users" element={<UserManagement />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route
+          path="/settings"
+          element={<SettingsPage selectedDistrict={selectedDistrict} onDefaultDistrictChange={setSelectedDistrict} />}
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

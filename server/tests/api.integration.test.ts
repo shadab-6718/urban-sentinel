@@ -163,5 +163,12 @@ describe('URBAN SENTINEL REST API Integration', () => {
       .set('Authorization', `Bearer ${analystToken}`);
     expect(riskRes.status).toBe(200);
     expect(riskRes.body.data.historicalContext.originalAttribution).toBe('IANS');
+
+    const reconRes = await request(app)
+      .get('/api/v1/statistics/reconciliation')
+      .set('Authorization', `Bearer ${analystToken}`);
+    expect(reconRes.status).toBe(200);
+    expect(reconRes.body.data.summary.totalIncidents).toBeGreaterThan(0);
+    expect(reconRes.body.data.districts.length).toBeGreaterThan(0);
   });
 });

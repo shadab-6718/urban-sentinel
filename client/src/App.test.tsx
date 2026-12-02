@@ -27,7 +27,8 @@ describe('URBAN SENTINEL Frontend', () => {
     );
 
     expect(screen.getByText('URBAN SENTINEL')).toBeTruthy();
-    expect(screen.getByText(/SYNTHETIC DEMONSTRATION DATA/i)).toBeTruthy();
+    expect(screen.getByText(/Telangana Grid/i)).toBeTruthy();
+    expect(screen.queryByText(/SYNTHETIC DEMONSTRATION DATA/i)).toBeNull();
     expect(screen.queryByText(/Sign Out/i)).toBeNull();
   });
 });

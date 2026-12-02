@@ -208,19 +208,6 @@ export function Layout({
 
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Synthetic Data Disclaimer Strip */}
-        <div className="bg-light-surface-secondary dark:bg-dark-surface-secondary border-b border-light-border dark:border-dark-border px-gutter-lg py-1.5 flex items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-sm">
-            <span className="w-2 h-2 rounded-full bg-moderate shrink-0" />
-            <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase tracking-wide">
-              SYNTHETIC DEMONSTRATION DATA — NOT OFFICIAL CRIME STATISTICS
-            </span>
-          </div>
-          <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted hidden sm:inline tabular-nums">
-            DATASET: TS-DEMO-2026.11 · TELANGANA
-          </span>
-        </div>
-
         {/* Sticky Top Command Bar */}
         <header className="h-14 bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
           <button

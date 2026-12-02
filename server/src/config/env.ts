@@ -17,6 +17,7 @@ const envSchema = z.object({
   SUPABASE_ANON_KEY: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   SUPABASE_JWT_SECRET: z.string().optional(),
+  NEWSDATA_API_KEY: z.string().optional(),
   GNEWS_API_KEY: z.string().optional(),
   NEWSAPI_KEY: z.string().optional(),
   OPEN_METEO_BASE_URL: z.string().default('https://api.open-meteo.com/v1/forecast'),

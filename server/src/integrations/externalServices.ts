@@ -24,6 +24,91 @@ export async function syncTelanganaCrimeNews(
   categoryLookup: Array<{ id: string; name: string }>
 ): Promise<{ articles: NewsArticleRecord[]; result: NewsSyncResult }> {
   const keywords = ['Hyderabad crime', 'Telangana cybercrime', 'Hyderabad police', 'Telangana theft'];
+  const newsDataKey = env.NEWSDATA_API_KEY || (env.GNEWS_API_KEY?.startsWith('pub_') ? env.GNEWS_API_KEY : undefined);
+
+  if (newsDataKey) {
+    try {
+      const q = encodeURIComponent('Hyderabad crime OR Telangana theft OR Hyderabad police');
+      const url = `https://newsdata.io/api/1/latest?apikey=${newsDataKey}&q=${q}&country=in&language=en`;
+      const resp = await fetch(url);
+      if (!resp.ok) {
+        throw new Error(`NewsData HTTP ${resp.status}`);
+      }
+      const json = (await resp.json()) as {
+        results?: Array<{
+          article_id?: string;
+          title?: string;
+          description?: string;
+          link?: string;
+          pubDate?: string;
+          source_name?: string;
+          source_id?: string;
+        }>;
+      };
+      const mapped: NewsArticleRecord[] = [];
+      let dedup = 0;
+
+      for (const item of json.results ?? []) {
+        if (!item.title || !item.link) continue;
+        const hash = crypto.createHash('sha256').update(`${item.title}|${item.link}`).digest('hex').slice(0, 24);
+        if (existingHashes.has(hash)) {
+          dedup += 1;
+          continue;
+        }
+        existingHashes.add(hash);
+        const text = `${item.title} ${item.description ?? ''}`.toLowerCase();
+        const matchedDist = districtLookup.find((d) => text.includes(d.name.toLowerCase())) ?? districtLookup[0];
+        const matchedCat = categoryLookup.find((c) => text.includes(c.name.toLowerCase()));
+        const parsedDate = item.pubDate ? new Date(item.pubDate.replace(' ', 'T') + 'Z') : new Date();
+        mapped.push({
+          id: `news-${crypto.randomUUID().slice(0, 8)}`,
+          externalId: item.article_id || hash,
+          title: item.title,
+          summary: item.description || item.title,
+          url: item.link,
+          sourceName: item.source_name || item.source_id || 'NewsData India',
+          publishedAt: isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString(),
+          districtId: matchedDist?.id ?? null,
+          districtName: matchedDist?.name ?? 'Hyderabad',
+          locality: matchedDist?.name ?? 'Hyderabad',
+          categoryId: matchedCat?.id ?? null,
+          categoryName: matchedCat?.name ?? 'Public Safety',
+          relevanceScore: 0.85,
+          trustLevel: 'REGIONAL_MEDIA',
+          isCorroborated: false,
+          linkedIncidentId: null,
+          contentHash: hash,
+          isDemo: false,
+          createdAt: new Date().toISOString(),
+        });
+      }
+
+      return {
+        articles: mapped,
+        result: {
+          provider: 'NewsData.io',
+          liveConnected: true,
+          fetchedCount: (json.results ?? []).length,
+          insertedCount: mapped.length,
+          deduplicatedCount: dedup,
+          note: 'Synchronized from NewsData.io API. News articles remain unverified until manually reviewed.',
+        },
+      };
+    } catch (err) {
+      logger.warn('NewsData.io sync failed, returning graceful error status', { error: (err as Error).message });
+      return {
+        articles: [],
+        result: {
+          provider: 'NewsData.io',
+          liveConnected: false,
+          fetchedCount: 0,
+          insertedCount: 0,
+          deduplicatedCount: 0,
+          note: `NewsData.io request failed: ${(err as Error).message}`,
+        },
+      };
+    }
+  }
 
   if (env.GNEWS_API_KEY) {
     try {

@@ -38,8 +38,14 @@ export function NewsIntelligence({ selectedDistrict }: { selectedDistrict: strin
   const syncMutation = useMutation({
     mutationFn: async () => (await api.post('/news/sync')).data.data,
     onSuccess: (res) => {
-      setSyncMessage(`${res.provider}: ${res.note}`);
+      setSyncMessage(
+        `${res.provider}: ${res.insertedCount} new articles synced, ${res.createdIncidentsCount ?? 0} theft/crime incidents queued. ${res.note}`
+      );
       queryClient.invalidateQueries({ queryKey: ['news'] });
+      queryClient.invalidateQueries({ queryKey: ['incidents'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['geo-incidents'] });
+      queryClient.invalidateQueries({ queryKey: ['verification-queue'] });
     },
   });
 

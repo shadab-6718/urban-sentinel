@@ -1,6 +1,6 @@
 import { logger } from '../config/logger';
 import { dataStore } from '../repositories/dataStore';
-import { syncTelanganaCrimeNews } from '../integrations/externalServices';
+import { syncLiveNewsAndExtractThefts } from '../services/newsIngestionService';
 
 export function startBackgroundJobs() {
   // Periodic intelligence refresh every 15 minutes
@@ -16,19 +16,22 @@ export function startBackgroundJobs() {
     }
   }, 15 * 60 * 1000);
 
-  // Periodic news sync every 60 minutes (gracefully no-ops if API keys aren't configured)
-  const newsTimer = setInterval(async () => {
-    const state = dataStore.getState();
-    const hashes = new Set(state.newsArticles.map((n) => n.contentHash));
-    const { articles, result } = await syncTelanganaCrimeNews(hashes, state.districts, state.categories);
-    if (articles.length > 0) {
-      state.newsArticles.unshift(...articles);
-      logger.info('Scheduled news sync inserted articles', { count: articles.length, provider: result.provider });
-    }
-  }, 60 * 60 * 1000);
+  // Initial live news + theft extraction shortly after startup, then every 5 minutes
+  const initialTimer = setTimeout(() => {
+    void syncLiveNewsAndExtractThefts().catch((err) =>
+      logger.warn('Initial live news sync failed', { error: (err as Error).message })
+    );
+  }, 3000);
+
+  const newsTimer = setInterval(() => {
+    void syncLiveNewsAndExtractThefts().catch((err) =>
+      logger.warn('Scheduled live news sync failed', { error: (err as Error).message })
+    );
+  }, 5 * 60 * 1000);
 
   return () => {
     clearInterval(intelTimer);
+    clearTimeout(initialTimer);
     clearInterval(newsTimer);
   };
 }

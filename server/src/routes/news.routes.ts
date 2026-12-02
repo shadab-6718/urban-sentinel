@@ -5,6 +5,7 @@ import { authenticate, requirePermission } from '../middleware/auth';
 import { toNewsArticleRecord, newsArticleLabels } from '../repositories/databaseRecords';
 import { dataStore } from '../repositories/dataStore';
 import { syncTelanganaCrimeNews } from '../integrations/externalServices';
+import { syncLiveNewsAndExtractThefts } from '../services/newsIngestionService';
 import { sendError, sendSuccess } from '../utils/formatters';
 
 const router = Router();
@@ -165,6 +166,19 @@ router.get('/:id', requirePermission('news:read'), asyncHandler(async (req, res)
 }));
 
 router.post('/sync', requirePermission('news:sync'), asyncHandler(async (req, res) => {
+  if (!dataStore.prisma) {
+    const syncResult = await syncLiveNewsAndExtractThefts();
+    dataStore.addAuditLog({
+      userId: req.user?.id,
+      userName: req.user?.fullName,
+      action: 'NEWS_SYNC_TRIGGERED',
+      entityType: 'NEWS',
+      details: syncResult as unknown as Record<string, unknown>,
+      ipAddress: req.ip,
+    });
+    return sendSuccess(res, syncResult);
+  }
+
   const state = dataStore.getState();
   const [existingHashes, districtLookup, categoryLookup] = dataStore.prisma
     ? await Promise.all([

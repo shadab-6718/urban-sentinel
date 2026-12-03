@@ -23,7 +23,13 @@ export function UserManagement() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [createOpen, setCreateOpen] = useState(false);
-  const [form, setForm] = useState({ email: '', fullName: '', role: 'INTELLIGENCE_ANALYST', phone: '+91-9848011099' });
+  const [form, setForm] = useState({
+    email: '',
+    fullName: '',
+    password: '',
+    role: 'INTELLIGENCE_ANALYST',
+    phone: '',
+  });
 
   const { data: users, isLoading } = useQuery({
     queryKey: ['users', search, roleFilter],
@@ -32,10 +38,13 @@ export function UserManagement() {
   });
 
   const createUser = useMutation({
-    mutationFn: async () => (await api.post('/users', form)).data.data,
+    mutationFn: async () => (await api.post('/users', {
+      ...form,
+      phone: form.phone.trim() || null,
+    })).data.data,
     onSuccess: () => {
       setCreateOpen(false);
-      setForm({ email: '', fullName: '', role: 'INTELLIGENCE_ANALYST', phone: '+91-9848011099' });
+      setForm({ email: '', fullName: '', password: '', role: 'INTELLIGENCE_ANALYST', phone: '' });
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
   });
@@ -106,7 +115,7 @@ export function UserManagement() {
             e.preventDefault();
             createUser.mutate();
           }}
-          className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg grid grid-cols-1 md:grid-cols-4 gap-3"
+          className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg grid grid-cols-1 md:grid-cols-5 gap-3"
         >
           <input
             required
@@ -123,6 +132,16 @@ export function UserManagement() {
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             className="px-3 py-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-body-md"
           />
+          <input
+            required
+            type="password"
+            minLength={12}
+            autoComplete="new-password"
+            placeholder="Temporary password (12+ characters)"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            className="px-3 py-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-body-md"
+          />
           <select
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value })}
@@ -136,10 +155,16 @@ export function UserManagement() {
           </select>
           <button
             type="submit"
+            disabled={createUser.isPending}
             className="px-3 py-2 rounded bg-verified/20 border border-verified/40 text-verified-text font-label text-label-md"
           >
-            Create Account
+            {createUser.isPending ? 'Creating...' : 'Create Account'}
           </button>
+          {createUser.isError && (
+            <p role="alert" className="md:col-span-5 text-critical-text text-body-sm">
+              User could not be created. Check the details and try again.
+            </p>
+          )}
         </form>
       )}
 

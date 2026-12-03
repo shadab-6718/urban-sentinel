@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { readBrowserStorage, writeBrowserStorage } from '../lib/browserStorage';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
 
@@ -12,7 +13,7 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('urban_sentinel_theme');
+    const saved = readBrowserStorage('urban_sentinel_theme');
     return saved === 'light' || saved === 'system' || saved === 'dark' ? saved : 'dark';
   });
 
@@ -28,7 +29,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       else document.documentElement.classList.remove('dark');
     };
     apply();
-    localStorage.setItem('urban_sentinel_theme', theme);
+    writeBrowserStorage('urban_sentinel_theme', theme);
   }, [theme]);
 
   const setTheme = (mode: ThemeMode) => setThemeState(mode);

@@ -1,15 +1,38 @@
 import { Prisma } from '@prisma/client';
 import { Router } from 'express';
+import type { Request, Response } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { authenticate, requirePermission } from '../middleware/auth';
 import { toNewsArticleRecord, newsArticleLabels } from '../repositories/databaseRecords';
 import { dataStore } from '../repositories/dataStore';
-import { syncTelanganaCrimeNews } from '../integrations/externalServices';
+import { persistSyncedNewsArticles, syncTelanganaCrimeNews } from '../integrations/externalServices';
 import { syncLiveNewsAndExtractThefts } from '../services/newsIngestionService';
 import { sendError, sendSuccess } from '../utils/formatters';
 
 const router = Router();
 router.use(authenticate);
+
+interface PageRequest {
+  page: number;
+  limit: number;
+  skip: number;
+}
+
+function getPageRequest(req: Request, res: Response): PageRequest | null {
+  const readNumber = (value: unknown, fallback: number, maximum: number): number | null => {
+    if (value === undefined) return fallback;
+    if (typeof value !== 'string' || !/^\d+$/.test(value)) return null;
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= maximum ? parsed : null;
+  };
+  const page = readNumber(req.query.page, 1, 1_000_000);
+  const limit = readNumber(req.query.limit, 50, 100);
+  if (page === null || limit === null) {
+    sendError(res, 400, 'INVALID_PAGINATION', 'page must be 1-1000000 and limit must be 1-100.');
+    return null;
+  }
+  return { page, limit, skip: (page - 1) * limit };
+}
 
 router.get('/sources', requirePermission('news:read'), asyncHandler(async (_req, res) => {
   if (dataStore.prisma) {
@@ -27,6 +50,8 @@ router.get('/sources', requirePermission('news:read'), asyncHandler(async (_req,
 }));
 
 router.get('/', requirePermission('news:read'), asyncHandler(async (req, res) => {
+  const pagination = getPageRequest(req, res);
+  if (!pagination) return;
   const search = typeof req.query.search === 'string' ? req.query.search.trim().toLowerCase() : '';
   const district = typeof req.query.district === 'string' ? req.query.district : '';
   const category = typeof req.query.category === 'string' ? req.query.category : '';
@@ -64,13 +89,24 @@ router.get('/', requirePermission('news:read'), asyncHandler(async (req, res) =>
     }
     if (trustLevel && trustLevel !== 'ALL') filters.push({ trustLevel });
 
-    const records = await dataStore.prisma.newsArticle.findMany({
-      where: { AND: filters },
-      include: newsArticleLabels,
-      orderBy: { publishedAt: 'desc' },
-    });
+    const where: Prisma.NewsArticleWhereInput = { AND: filters };
+    const [records, total] = await dataStore.prisma.$transaction([
+      dataStore.prisma.newsArticle.findMany({
+        where,
+        include: newsArticleLabels,
+        orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+        skip: pagination.skip,
+        take: pagination.limit,
+      }),
+      dataStore.prisma.newsArticle.count({ where }),
+    ]);
     const items = records.map(toNewsArticleRecord);
-    return sendSuccess(res, items, { total: items.length });
+    return sendSuccess(res, items, {
+      total,
+      page: pagination.page,
+      limit: pagination.limit,
+      totalPages: Math.ceil(total / pagination.limit),
+    });
   }
 
   const filtered = dataStore.getState().newsArticles.filter((n) => {
@@ -87,13 +123,30 @@ router.get('/', requirePermission('news:read'), asyncHandler(async (req, res) =>
       return false;
     }
     return true;
-  });
+  }).sort((left, right) =>
+    Date.parse(right.publishedAt) - Date.parse(left.publishedAt) || left.id.localeCompare(right.id)
+  );
+  const items = filtered.slice(pagination.skip, pagination.skip + pagination.limit);
 
-  return sendSuccess(res, filtered, { total: filtered.length });
+  return sendSuccess(res, items, {
+    total: filtered.length,
+    page: pagination.page,
+    limit: pagination.limit,
+    totalPages: Math.ceil(filtered.length / pagination.limit),
+  });
 }));
 
 router.get('/events', requirePermission('news:read'), asyncHandler(async (req, res) => {
-  if (!dataStore.prisma) return sendSuccess(res, [], { total: 0 });
+  const pagination = getPageRequest(req, res);
+  if (!pagination) return;
+  if (!dataStore.prisma) {
+    return sendSuccess(res, [], {
+      total: 0,
+      page: pagination.page,
+      limit: pagination.limit,
+      totalPages: 0,
+    });
+  }
 
   const district = typeof req.query.district === 'string' ? req.query.district : '';
   const category = typeof req.query.category === 'string' ? req.query.category : '';
@@ -116,16 +169,22 @@ router.get('/events', requirePermission('news:read'), asyncHandler(async (req, r
       ],
     });
   }
-  const records = await dataStore.prisma.crimeEventCluster.findMany({
-    where: { AND: filters },
-    include: {
-      district: { select: { name: true } },
-      geography: { select: { name: true } },
-      category: { select: { name: true } },
-      _count: { select: { articles: true } },
-    },
-    orderBy: { firstPublishedAt: 'desc' },
-  });
+  const where: Prisma.CrimeEventClusterWhereInput = { AND: filters };
+  const [records, total] = await dataStore.prisma.$transaction([
+    dataStore.prisma.crimeEventCluster.findMany({
+      where,
+      include: {
+        district: { select: { name: true } },
+        geography: { select: { name: true } },
+        category: { select: { name: true } },
+        _count: { select: { articles: true } },
+      },
+      orderBy: [{ firstPublishedAt: 'desc' }, { id: 'asc' }],
+      skip: pagination.skip,
+      take: pagination.limit,
+    }),
+    dataStore.prisma.crimeEventCluster.count({ where }),
+  ]);
   const items = records.map((event) => ({
     id: event.id,
     sourceNamespace: event.sourceNamespace,
@@ -146,7 +205,12 @@ router.get('/events', requirePermission('news:read'), asyncHandler(async (req, r
     exampleUrl: event.exampleUrl,
     isDemo: event.isDemo,
   }));
-  return sendSuccess(res, items, { total: items.length });
+  return sendSuccess(res, items, {
+    total,
+    page: pagination.page,
+    limit: pagination.limit,
+    totalPages: Math.ceil(total / pagination.limit),
+  });
 }));
 
 router.get('/:id', requirePermission('news:read'), asyncHandler(async (req, res) => {
@@ -180,59 +244,46 @@ router.post('/sync', requirePermission('news:sync'), asyncHandler(async (req, re
   }
 
   const state = dataStore.getState();
-  const [existingHashes, districtLookup, categoryLookup] = dataStore.prisma
-    ? await Promise.all([
-      dataStore.prisma.newsArticle.findMany({ select: { contentHash: true } }).then((rows) => new Set(rows.map((article) => article.contentHash))),
-      dataStore.prisma.district.findMany({ select: { id: true, name: true } }),
-      dataStore.prisma.crimeCategory.findMany({ select: { id: true, name: true } }),
-    ])
-    : [
-      new Set(state.newsArticles.map((article) => article.contentHash)),
-      state.districts,
-      state.categories,
-    ];
-  const { articles, result } = await syncTelanganaCrimeNews(existingHashes, districtLookup, categoryLookup);
+  const existingHashes = dataStore.prisma
+    ? new Set((await dataStore.prisma.newsArticle.findMany({ select: { contentHash: true } })).map((article) => article.contentHash))
+    : new Set(state.newsArticles.map((article) => article.contentHash));
+  const { articles, result } = await syncTelanganaCrimeNews(existingHashes);
 
   if (dataStore.prisma && articles.length > 0) {
-    const created = await dataStore.prisma.newsArticle.createMany({
-      data: articles.map((article) => ({
-        id: article.id,
-        externalId: article.externalId ?? null,
-        title: article.title,
-        summary: article.summary,
-        url: article.url,
-        sourceName: article.sourceName,
-        publishedAt: new Date(article.publishedAt),
-        districtId: article.districtId ?? null,
-        districtLabel: article.districtLabel ?? article.districtName ?? null,
-        stateCode: article.stateCode ?? null,
-        stateBasis: article.stateBasis ?? null,
-        locality: article.locality ?? null,
-        categoryId: article.categoryId ?? null,
-        categoryLabel: article.categoryLabel ?? article.categoryName ?? null,
-        relevanceScore: article.relevanceScore,
-        trustLevel: article.trustLevel,
-        isCorroborated: article.isCorroborated,
-        linkedIncidentId: article.linkedIncidentId ?? null,
-        contentHash: article.contentHash,
-        isDemo: article.isDemo,
-      })),
-      skipDuplicates: true,
-    });
-    result.insertedCount = created.count;
-    result.deduplicatedCount += articles.length - created.count;
+    result.insertedCount = await persistSyncedNewsArticles(dataStore.prisma, articles);
+    result.deduplicatedCount += articles.length - result.insertedCount;
   } else if (articles.length > 0) {
     state.newsArticles.unshift(...articles);
   }
 
-  dataStore.addAuditLog({
-    userId: req.user?.id,
-    userName: req.user?.fullName,
-    action: 'NEWS_SYNC_TRIGGERED',
-    entityType: 'NEWS',
-    details: result as unknown as Record<string, unknown>,
-    ipAddress: req.ip,
-  });
+  const auditDetails = {
+    provider: result.provider,
+    liveConnected: result.liveConnected,
+    fetchedCount: result.fetchedCount,
+    insertedCount: result.insertedCount,
+    deduplicatedCount: result.deduplicatedCount,
+    rejectedCount: result.rejectedCount,
+  };
+  if (dataStore.prisma) {
+    await dataStore.prisma.auditLog.create({
+      data: {
+        userId: req.user?.id,
+        action: 'NEWS_SYNC_TRIGGERED',
+        entityType: 'NEWS',
+        details: auditDetails,
+        ipAddress: req.ip,
+      },
+    });
+  } else {
+    dataStore.addAuditLog({
+      userId: req.user?.id,
+      userName: req.user?.fullName,
+      action: 'NEWS_SYNC_TRIGGERED',
+      entityType: 'NEWS',
+      details: auditDetails,
+      ipAddress: req.ip,
+    });
+  }
 
   return sendSuccess(res, result);
 }));

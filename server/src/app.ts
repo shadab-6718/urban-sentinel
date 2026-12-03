@@ -8,6 +8,7 @@ import { env } from './config/env';
 import { logger } from './config/logger';
 import { openApiSpec } from './config/openapi';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { dataStore } from './repositories/dataStore';
 import authRoutes from './routes/auth.routes';
 import dashboardRoutes from './routes/dashboard.routes';
 import incidentsRoutes from './routes/incidents.routes';
@@ -47,12 +48,45 @@ export function createApp() {
     next();
   });
 
-  app.get('/health', (_req, res) => {
+  app.get('/health', async (_req, res) => {
+    const storeMode = env.isLocalStore ? 'LOCAL_DEMO_STORE' : 'POSTGRES_POSTGIS';
+    let postgisVersion: string | null = null;
+    if (!env.isLocalStore) {
+      if (!dataStore.prisma) {
+        return res.status(503).json({
+          status: 'unavailable',
+          service: 'urban-sentinel-api',
+          storeMode,
+          timestamp: new Date().toISOString(),
+        });
+      }
+      try {
+        const result = await dataStore.prisma.$queryRaw<Array<{ version: string }>>`
+          SELECT postgis_full_version() AS version
+        `;
+        postgisVersion = result[0]?.version ?? null;
+        if (!postgisVersion) throw new Error('PostGIS version query returned no result.');
+      } catch (error: unknown) {
+        const errorCode = typeof error === 'object' && error !== null && 'code' in error
+          ? String(error.code)
+          : 'UNKNOWN';
+        logger.error('PostgreSQL/PostGIS readiness check failed', { errorCode });
+        return res.status(503).json({
+          status: 'unavailable',
+          service: 'urban-sentinel-api',
+          storeMode,
+          timestamp: new Date().toISOString(),
+        });
+      }
+    }
+
     res.json({
       status: 'ok',
       service: 'urban-sentinel-api',
       timezone: 'Asia/Kolkata',
-      storeMode: env.isLocalStore ? 'LOCAL_DEMO_STORE' : 'POSTGRES_POSTGIS',
+      storeMode,
+      database: env.isLocalStore ? 'not_configured' : 'connected',
+      postgisVersion,
       timestamp: new Date().toISOString(),
     });
   });

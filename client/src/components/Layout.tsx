@@ -8,6 +8,7 @@ import {
   CheckSquare,
   LayoutGrid,
   List,
+  LogOut,
   Map as MapIcon,
   Newspaper,
   PanelLeft,
@@ -22,6 +23,21 @@ import { useAuth } from '../context/AuthContext';
 import { ThemeMode, useTheme } from '../context/ThemeContext';
 import { api } from '../lib/api';
 import { getSocket } from '../lib/socket';
+import { dashboardOverviewQueryOptions } from '../lib/dashboardQueries';
+
+interface DistrictOption {
+  id: string;
+  name: string;
+  code: string;
+  centerLat: number;
+  centerLng: number;
+}
+
+interface IncidentOptionsResponse {
+  data: {
+    districts: DistrictOption[];
+  };
+}
 
 interface LayoutProps {
   selectedDistrict: string;
@@ -36,7 +52,7 @@ export function Layout({
   dateWindow,
   setDateWindow,
 }: LayoutProps) {
-  const { user, hasPerm } = useAuth();
+  const { user, hasPerm, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -55,6 +71,37 @@ export function Layout({
     queryKey: ['notifications-badge'],
     queryFn: async () => (await api.get('/notifications')).data.meta as { unreadCount?: number },
   });
+
+  const {
+    data: incidentOptions,
+    isLoading: districtOptionsLoading,
+    isError: districtOptionsError,
+  } = useQuery({
+    queryKey: ['incident-options'],
+    queryFn: async () =>
+      (await api.get<IncidentOptionsResponse>('/incidents/meta/options')).data.data,
+  });
+
+  const {
+    data: datasetLabel,
+    isLoading: datasetLabelLoading,
+    isError: datasetLabelError,
+  } = useQuery({
+    ...dashboardOverviewQueryOptions(selectedDistrict, dateWindow),
+    select: (response) => response.meta?.datasetLabel,
+  });
+
+  const districts = incidentOptions?.districts ?? [];
+
+  useEffect(() => {
+    if (
+      incidentOptions &&
+      selectedDistrict !== 'ALL' &&
+      !districts.some((district) => district.id === selectedDistrict || district.name === selectedDistrict)
+    ) {
+      setSelectedDistrict('ALL');
+    }
+  }, [districts, incidentOptions, selectedDistrict, setSelectedDistrict]);
 
   const { data: searchResults } = useQuery({
     queryKey: ['global-search', searchTerm],
@@ -104,6 +151,21 @@ export function Layout({
 
   const activeAlertCount = alertsData?.length ?? 0;
   const unreadCount = notifMeta?.unreadCount ?? 0;
+  const sourceUnavailable = datasetLabelError || (!datasetLabelLoading && !datasetLabel);
+  const sourceMessage = datasetLabelLoading
+    ? 'CHECKING APPLICATION DATA SOURCE…'
+    : sourceUnavailable
+      ? 'DATA SOURCE STATUS UNAVAILABLE — CHECK API CONNECTION'
+      : datasetLabel === 'DATABASE'
+        ? 'DATABASE RECORDS — LIVE APPLICATION DATA'
+        : datasetLabel;
+  const districtOptionLabel = districtOptionsLoading
+    ? 'All Telangana (loading districts...)'
+    : districtOptionsError
+      ? 'All Telangana (district list unavailable)'
+      : districts.length === 0
+        ? 'All Telangana (0 districts configured)'
+        : `All Telangana (${districts.length} ${districts.length === 1 ? 'district' : 'districts'})`;
   const initials = user?.fullName
     .split(' ')
     .map((p) => p[0])
@@ -130,7 +192,7 @@ export function Layout({
       {/* Left Navigation Sidebar */}
       <aside
         id="sidebar"
-        className={`min-h-screen ${collapsed ? 'w-16' : 'w-60'} shrink-0 bg-light-sidebar dark:bg-dark-sidebar border-r border-light-border dark:border-dark-border flex flex-col justify-between transition-all duration-surface-enter`}
+        className={`min-h-screen ${collapsed ? 'w-16' : 'w-60'} max-md:w-16 shrink-0 bg-light-sidebar dark:bg-dark-sidebar border-r border-light-border dark:border-dark-border flex flex-col justify-between transition-all duration-surface-enter`}
       >
         <div>
           <div className="h-14 px-gutter-md flex items-center justify-between border-b border-light-border dark:border-dark-border">
@@ -139,7 +201,7 @@ export function Layout({
                 <Shield className="w-4 h-4" />
               </div>
               {!collapsed && (
-                <div className="truncate">
+                <div className="truncate max-md:hidden">
                   <div className="font-headline text-title-md text-light-on-sidebar dark:text-dark-on-sidebar tracking-tight">
                     URBAN SENTINEL
                   </div>
@@ -153,7 +215,7 @@ export function Layout({
               type="button"
               onClick={() => setCollapsed((c) => !c)}
               aria-label="Toggle sidebar"
-              className="w-7 h-7 rounded flex items-center justify-center text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary"
+              className="w-7 h-7 rounded flex items-center justify-center text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary max-md:hidden"
             >
               <PanelLeft className="w-4 h-4" />
             </button>
@@ -167,6 +229,7 @@ export function Layout({
                   key={item.to}
                   to={item.to}
                   end={item.to === '/'}
+                  aria-label={item.label}
                   title={item.label}
                   className={({ isActive }) =>
                     isActive
@@ -176,10 +239,10 @@ export function Layout({
                 >
                   <span className="flex items-center gap-gutter-md truncate">
                     <Icon className="w-4 h-4 shrink-0" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && <span className="truncate max-md:hidden">{item.label}</span>}
                   </span>
                   {!collapsed && typeof item.badge === 'number' && item.badge > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-sm bg-critical/15 text-critical dark:text-critical-text font-mono text-mono-sm tabular-nums">
+                    <span className="px-1.5 py-0.5 rounded-sm bg-critical/15 text-critical dark:text-critical-text font-mono text-mono-sm tabular-nums max-md:hidden">
                       {item.badge}
                     </span>
                   )}
@@ -192,57 +255,72 @@ export function Layout({
         <div className="p-gutter-md border-t border-light-border dark:border-dark-border">
           {!collapsed && (
             <>
-              <div className="flex items-center gap-gutter-sm mb-2">
+              <div className="flex items-center gap-gutter-sm mb-2 max-md:hidden">
                 <span className="w-2 h-2 rounded-full bg-verified shrink-0" />
                 <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">
                   IST · ASIA/KOLKATA
                 </span>
               </div>
-              <div className="font-body text-body-sm text-light-muted dark:text-dark-muted">
+              <div className="font-body text-body-sm text-light-muted dark:text-dark-muted mb-3 max-md:hidden">
                 "See Patterns. Detect Risks. Protect Cities."
               </div>
             </>
           )}
+          <button
+            type="button"
+            onClick={() => void logout()}
+            aria-label="Sign out"
+            className="w-full flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-light-muted dark:text-dark-muted hover:text-critical-text font-label text-label-sm max-md:justify-center max-md:px-0"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            {!collapsed && <span className="max-md:hidden">Sign Out</span>}
+          </button>
         </div>
       </aside>
 
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
+        {/* Data Source Status */}
+        <div className="bg-light-surface-secondary dark:bg-dark-surface-secondary border-b border-light-border dark:border-dark-border px-gutter-lg py-1.5 flex items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm min-w-0">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${sourceUnavailable ? 'bg-critical' : datasetLabel === 'DATABASE' ? 'bg-verified' : 'bg-moderate'}`} />
+            <span role="status" className="font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase tracking-wide max-md:truncate">
+              {sourceMessage}
+            </span>
+          </div>
+          <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted hidden sm:inline tabular-nums">
+            {sourceUnavailable || datasetLabelLoading ? 'SOURCE: VERIFYING' : `SOURCE: ${datasetLabel}`}
+          </span>
+        </div>
+
         {/* Sticky Top Command Bar */}
-        <header className="h-14 bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <header className="h-14 bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-gutter-lg max-md:px-2 flex items-center justify-between gap-gutter-md sticky top-0 z-20">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="flex items-center gap-gutter-sm px-gutter-md py-1.5 w-72 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-light-muted dark:text-dark-muted hover:border-light-primary dark:hover:border-dark-primary transition-colors text-left"
+            aria-label="Search incidents, localities, and alerts"
+            className="flex items-center gap-gutter-sm px-gutter-md py-1.5 w-72 max-md:w-8 max-md:px-0 max-md:justify-center rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-light-muted dark:text-dark-muted hover:border-light-primary dark:hover:border-dark-primary transition-colors text-left"
           >
             <Search className="w-4 h-4 shrink-0" />
-            <span className="font-body text-body-sm flex-1 truncate">Search IDs, localities, alerts...</span>
-            <kbd className="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border">
+            <span className="font-body text-body-sm flex-1 truncate max-md:hidden">Search IDs, localities, alerts...</span>
+            <kbd className="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border max-md:hidden">
               ⌘K
             </kbd>
           </button>
 
-          <div className="flex items-center gap-gutter-sm">
+          <div className="flex items-center gap-gutter-sm max-md:gap-1">
             <select
               aria-label="Select Telangana District"
               value={selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="h-8 px-gutter-sm rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
+              className="h-8 px-gutter-sm max-md:w-24 max-md:max-w-24 max-md:px-1 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
             >
-              <option value="ALL">All Telangana (13 Districts)</option>
-              <option value="Hyderabad">Hyderabad</option>
-              <option value="Rangareddy">Rangareddy</option>
-              <option value="Medchal-Malkajgiri">Medchal-Malkajgiri</option>
-              <option value="Warangal">Warangal</option>
-              <option value="Hanamkonda">Hanamkonda</option>
-              <option value="Karimnagar">Karimnagar</option>
-              <option value="Nizamabad">Nizamabad</option>
-              <option value="Khammam">Khammam</option>
-              <option value="Nalgonda">Nalgonda</option>
-              <option value="Siddipet">Siddipet</option>
-              <option value="Mahabubnagar">Mahabubnagar</option>
-              <option value="Adilabad">Adilabad</option>
-              <option value="Sangareddy">Sangareddy</option>
+              <option value="ALL">{districtOptionLabel}</option>
+              {districts.map((district) => (
+                <option key={district.id} value={district.id}>
+                  {district.name}
+                </option>
+              ))}
             </select>
 
             <select
@@ -261,7 +339,7 @@ export function Layout({
               aria-label="Theme Mode"
               value={theme}
               onChange={(e) => setTheme(e.target.value as ThemeMode)}
-              className="h-8 px-gutter-sm rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
+              className="h-8 px-gutter-sm max-md:w-14 max-md:max-w-14 max-md:px-0 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
             >
               <option value="dark">Dark</option>
               <option value="light">Light</option>
@@ -278,7 +356,7 @@ export function Layout({
               {unreadCount > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-critical" />}
             </button>
 
-            <div className="flex items-center gap-gutter-sm pl-gutter-sm border-l border-light-border dark:border-dark-border">
+            <div className="flex items-center gap-gutter-sm pl-gutter-sm border-l border-light-border dark:border-dark-border max-md:hidden">
               <div className="w-7 h-7 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border flex items-center justify-center font-mono text-mono-sm font-medium">
                 {initials}
               </div>
@@ -292,7 +370,7 @@ export function Layout({
           </div>
         </header>
 
-        <main className="p-gutter-lg flex flex-col gap-gutter-lg flex-1">
+        <main className="p-gutter-lg max-md:p-2 flex flex-col gap-gutter-lg max-md:gap-2 flex-1">
           <Outlet />
         </main>
       </div>

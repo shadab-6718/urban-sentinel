@@ -3,6 +3,7 @@ import { asyncHandler } from '../middleware/asyncHandler';
 import { authenticate, requirePermission } from '../middleware/auth';
 import { dataStore } from '../repositories/dataStore';
 import { findDatabaseIncidents } from '../repositories/incidentsRepository';
+import { loadDatabaseIntelligenceConfig } from '../repositories/intelligenceConfigRepository';
 import { computeTrendSummary, detectSpatialHotspots } from '../intelligence/engine';
 import { sendSuccess } from '../utils/formatters';
 
@@ -22,19 +23,7 @@ async function getScopedIncidents(district?: string) {
 
 async function getIntelligenceConfig() {
   if (!dataStore.prisma) return dataStore.getIntelligenceConfig();
-  const settings = await dataStore.prisma.systemSetting.findMany({
-    where: { key: { in: ['hotspot_radius_meters', 'hotspot_min_incidents', 'alert_surge_threshold_pct'] } },
-    select: { key: true, value: true },
-  });
-  const valueFor = (key: string, fallback: number) => {
-    const value = settings.find((setting) => setting.key === key)?.value;
-    return typeof value === 'number' ? value : fallback;
-  };
-  return {
-    hotspotRadiusMeters: valueFor('hotspot_radius_meters', 1800),
-    hotspotMinIncidents: valueFor('hotspot_min_incidents', 4),
-    alertSurgeThresholdPct: valueFor('alert_surge_threshold_pct', 45),
-  };
+  return loadDatabaseIntelligenceConfig(dataStore.prisma, dataStore.getIntelligenceConfig());
 }
 
 router.get('/crime-trends', asyncHandler(async (req, res) => {

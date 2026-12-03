@@ -118,10 +118,9 @@ router.post('/logout', authenticate, asyncHandler(async (req, res) => {
   return sendSuccess(res, { loggedOut: true });
 }));
 
-router.post('/recover', validateBody(recoverSchema), (req, res) => {
-  const { email } = req.body as { email: string };
+router.post('/recover', validateBody(recoverSchema), (_req, res) => {
   return sendSuccess(res, {
-    message: `If an account exists for ${email}, password recovery instructions have been queued (configure Supabase Auth SMTP in production).`,
+    message: 'Password recovery is not configured. Contact your administrator for assistance.',
   });
 });
 

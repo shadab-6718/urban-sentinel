@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot),
+  [string]$ProjectRoot = 'C:\Users\Admin\urban-sentinel',
   [string]$PostgreSqlBin = 'C:\Program Files\PostgreSQL\14\bin'
 )
 

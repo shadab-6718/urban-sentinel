@@ -39,7 +39,7 @@ Include `Authorization: Bearer <jwt_token>` in all protected requests.
 
 ## Analytics, News, Alerts, Verification, Official Statistics & System
 - **Analytics**: `/analytics/crime-trends`, `/analytics/category-distribution`, `/analytics/district-comparison`, `/analytics/time-analysis`, `/analytics/hotspots`, `/analytics/seasonal-patterns`, `/analytics/crime-growth`
-- **News**: `GET /news`, `GET /news/sources`, `GET /news/:id`, `POST /news/sync`, `POST /news/:id/corroborate`
+- **News**: `GET /news` and `GET /news/events` support `page` (default `1`) and `limit` (default `50`, maximum `100`); `GET /news/sources`, `GET /news/:id`, `POST /news/sync`, `POST /news/:id/corroborate`
 - **Alerts**: `GET /alerts`, `GET /alerts/risk-assessment`, `GET /alerts/:id`, `POST /alerts`, `PATCH /alerts/:id/status`
 - **Verification**: `GET /verification/queue`, `GET /verification/history`, `POST /verification/:id/review`, `PATCH /verification/:id/status`
 - **Statistics**: `GET /statistics`, `GET /statistics/districts`, `GET /statistics/categories`, `GET /statistics/sources`, `POST /statistics/import`

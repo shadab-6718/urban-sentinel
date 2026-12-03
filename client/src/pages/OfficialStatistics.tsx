@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bar } from 'react-chartjs-2';
 import { ExternalLink, Upload } from 'lucide-react';
+import '../lib/chartSetup';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { formatISTDateTime } from '../lib/formatters';
@@ -41,10 +42,11 @@ export function OfficialStatistics() {
   const { hasPerm } = useAuth();
   const queryClient = useQueryClient();
   const [importOpen, setImportOpen] = useState(false);
-  const [sourceName, setSourceName] = useState('Telangana Open Data CSV Import');
-  const [csvContent, setCsvContent] = useState('district,category,year,reported_count,charge_sheeted,conviction_rate\nHyderabad,Theft,2024,4310,3010,42.5');
+  const [sourceName, setSourceName] = useState('');
+  const [csvContent, setCsvContent] = useState('');
+  const [importMessage, setImportMessage] = useState<string | null>(null);
 
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading, isError } = useQuery({
     queryKey: ['official-statistics'],
     queryFn: async () => (await api.get('/statistics')).data.data as OfficialStat[],
   });
@@ -75,10 +77,12 @@ export function OfficialStatistics() {
 
   const importMutation = useMutation({
     mutationFn: async () => (await api.post('/statistics/import', { sourceName, csvContent })).data.data,
-    onSuccess: () => {
+    onSuccess: (result) => {
+      setImportMessage(`Imported ${result.importedCount}; skipped ${result.skippedCount} duplicate rows.`);
       setImportOpen(false);
       queryClient.invalidateQueries({ queryKey: ['official-statistics'] });
     },
+    onError: () => setImportMessage('Statistics import failed. Review the CSV and try again.'),
   });
 
   return (
@@ -102,26 +106,34 @@ export function OfficialStatistics() {
         )}
       </div>
 
+      {importMessage && (
+        <p role="status" className="font-body text-body-sm text-light-muted dark:text-dark-muted">
+          {importMessage}
+        </p>
+      )}
+
       {importOpen && (
         <div className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg flex flex-col gap-3">
           <input
             value={sourceName}
             onChange={(e) => setSourceName(e.target.value)}
-            placeholder="Official Source Attribution"
+            placeholder="Publisher/source attribution"
             className="px-3 py-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-body-md"
           />
           <textarea
             rows={4}
             value={csvContent}
             onChange={(e) => setCsvContent(e.target.value)}
+            placeholder="district,category,year,reported_count,charge_sheeted,conviction_rate,source_url"
             className="px-3 py-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border font-mono text-mono-sm"
           />
           <button
             type="button"
             onClick={() => importMutation.mutate()}
+            disabled={importMutation.isPending || !sourceName.trim() || !csvContent.trim()}
             className="self-start px-4 py-2 rounded bg-verified/20 border border-verified/40 text-verified-text font-label text-label-md"
           >
-            Import Dataset
+            {importMutation.isPending ? 'Importing...' : 'Import Dataset'}
           </button>
         </div>
       )}
@@ -320,7 +332,7 @@ export function OfficialStatistics() {
         </section>
       )}
 
-      <div className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border overflow-hidden">
+      <div className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-light-border dark:border-dark-border font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase">
@@ -338,6 +350,18 @@ export function OfficialStatistics() {
             {isLoading ? (
               <tr>
                 <td colSpan={8} className="py-8 text-center text-light-muted dark:text-dark-muted">Loading...</td>
+              </tr>
+            ) : isError ? (
+              <tr>
+                <td colSpan={8} role="alert" className="py-8 text-center text-critical-text">
+                  Statistics could not be loaded. Check the API connection and retry.
+                </td>
+              </tr>
+            ) : (stats ?? []).length === 0 ? (
+              <tr>
+                <td colSpan={8} className="py-8 text-center text-light-muted dark:text-dark-muted">
+                  No source-attributed official statistics are available.
+                </td>
               </tr>
             ) : (
               (stats ?? []).map((s) => (

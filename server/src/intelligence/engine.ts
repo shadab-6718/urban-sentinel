@@ -14,6 +14,8 @@ export interface IntelligenceConfig {
   alertSurgeThresholdPct: number;
 }
 
+export type RiskZoneSource = 'DATABASE' | 'DEMO_DATA';
+
 const SEVERITY_WEIGHT: Record<string, number> = {
   LOW: 1,
   MEDIUM: 2,
@@ -141,14 +143,15 @@ export function computeRiskZones(
   areas: AreaRecord[],
   districts: DistrictRecord[],
   categories: CrimeCategoryRecord[],
-  now = new Date()
+  now = new Date(),
+  source: RiskZoneSource = 'DEMO_DATA'
 ): RiskZoneRecord[] {
   const cutoff7 = new Date(now.getTime() - 7 * 86400000);
   const cutoff30 = new Date(now.getTime() - 30 * 86400000);
   const cutoff90 = new Date(now.getTime() - 90 * 86400000);
 
   return areas
-    .map((area) => {
+    .flatMap((area) => {
       const dist = districts.find((d) => d.id === area.districtId);
       const areaIncidents = incidents.filter(
         (i) =>
@@ -159,6 +162,7 @@ export function computeRiskZones(
       const last7 = areaIncidents.filter((i) => new Date(i.incidentAt) >= cutoff7);
       const last30 = areaIncidents.filter((i) => new Date(i.incidentAt) >= cutoff30);
       const last90 = areaIncidents.filter((i) => new Date(i.incidentAt) >= cutoff90);
+      if (source === 'DATABASE' && last90.length === 0) return [];
 
       const avgWeekly90 = last90.length / 12.85;
       const surgeRatio = avgWeekly90 > 0 ? last7.length / avgWeekly90 : last7.length > 0 ? 2 : 0;
@@ -179,7 +183,7 @@ export function computeRiskZones(
         Math.min(0.95, 0.45 + (last30.length > 0 ? (verifiedCount / last30.length) * 0.35 : 0) + Math.min(0.15, last90.length * 0.01)).toFixed(2)
       );
 
-      return {
+      return [{
         id: `rz-${area.id}`,
         name: `${area.name} Zone`,
         districtId: area.districtId,
@@ -197,9 +201,9 @@ export function computeRiskZones(
           { factor: 'Surge vs 90-Day Baseline', weight: Number(surgeComponent.toFixed(1)), detail: `${surgeRatio.toFixed(2)}x weekly baseline` },
         ],
         confidence,
-        dataSource: 'DEMO_DATA (Deterministic Heuristic Model)',
+        dataSource: `${source} (Deterministic Heuristic Model)`,
         calculatedAt: now.toISOString(),
-      };
+      }];
     })
     .sort((a, b) => b.riskScore - a.riskScore);
 }

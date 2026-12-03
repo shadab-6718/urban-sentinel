@@ -4,8 +4,12 @@ import { authenticate, requirePermission } from '../middleware/auth';
 import { validateBody } from '../middleware/validate';
 import { toOfficialStatisticRecord, officialStatisticLabels } from '../repositories/databaseRecords';
 import { dataStore } from '../repositories/dataStore';
-import { parseOfficialStatisticsCsv } from '../integrations/externalServices';
-import { sendSuccess } from '../utils/formatters';
+import {
+  OfficialStatisticsCsvError,
+  officialStatisticNaturalKey,
+  parseOfficialStatisticsCsv,
+} from '../integrations/externalServices';
+import { sendError, sendSuccess } from '../utils/formatters';
 import { importStatsSchema } from '../validators/schemas';
 
 const router = Router();
@@ -194,17 +198,33 @@ router.post('/import', requirePermission('statistics:import'), validateBody(impo
       dataStore.prisma.crimeCategory.findMany({ select: { id: true, name: true } }),
     ])
     : [state.districts, state.categories];
-  const rows = parseOfficialStatisticsCsv(req.body.csvContent, req.body.sourceName, districts, categories);
+  let rows: ReturnType<typeof parseOfficialStatisticsCsv>;
+  try {
+    rows = parseOfficialStatisticsCsv(req.body.csvContent, req.body.sourceName, districts, categories);
+  } catch (error) {
+    if (error instanceof OfficialStatisticsCsvError) {
+      return sendError(res, 400, 'INVALID_CSV', error.message);
+    }
+    throw error;
+  }
 
+  let insertedCount = 0;
   if (dataStore.prisma) {
-    await dataStore.prisma.$transaction(async (transaction) => {
+    const stateGeography = await dataStore.prisma.telanganaGeography.findUnique({
+      where: { canonicalKey: 'telangana' },
+      select: { id: true },
+    });
+    insertedCount = await dataStore.prisma.$transaction(async (transaction) => {
+      let createdCount = 0;
       if (rows.length > 0) {
-        await transaction.officialStatistic.createMany({
+        const created = await transaction.officialStatistic.createMany({
           data: rows.map((row) => ({
             id: row.id,
             sourceName: row.sourceName,
             publicationYear: row.publicationYear,
             districtId: row.districtId ?? null,
+            geographyId: row.jurisdictionLevel === 'STATE' ? stateGeography?.id ?? null : null,
+            geographyLevel: row.jurisdictionLevel ?? null,
             jurisdictionLabel: row.districtName ?? null,
             categoryId: row.categoryId ?? null,
             categoryLabel: row.categoryName ?? null,
@@ -216,33 +236,61 @@ router.post('/import', requirePermission('statistics:import'), validateBody(impo
             importedAt: new Date(row.importedAt),
             isOfficial: row.isOfficial,
             classification: row.dataClassification ?? 'IMPORTED_CSV',
+            naturalKey: officialStatisticNaturalKey(row),
             notes: row.notes ?? null,
           })),
+          skipDuplicates: true,
         });
+        createdCount = created.count;
       }
       await transaction.auditLog.create({
         data: {
           userId: req.user?.id,
           action: 'OFFICIAL_STATS_IMPORTED',
           entityType: 'OFFICIAL_STATISTICS',
-          details: { sourceName: req.body.sourceName, importedRows: rows.length },
+          details: {
+            sourceName: req.body.sourceName,
+            importedRows: createdCount,
+            skippedRows: rows.length - createdCount,
+          },
           ipAddress: req.ip,
         },
       });
+      return createdCount;
     });
   } else {
-    state.officialStatistics.unshift(...rows);
+    const existingImportKeys = new Set(
+      state.officialStatistics
+        .filter((row) => row.notes?.startsWith('Imported CSV;'))
+        .map(officialStatisticNaturalKey)
+    );
+    const acceptedRows = rows.filter((row) => {
+      const key = officialStatisticNaturalKey(row);
+      if (existingImportKeys.has(key)) return false;
+      existingImportKeys.add(key);
+      return true;
+    });
+    insertedCount = acceptedRows.length;
+    state.officialStatistics.unshift(...acceptedRows);
     dataStore.addAuditLog({
       userId: req.user?.id,
       userName: req.user?.fullName,
       action: 'OFFICIAL_STATS_IMPORTED',
       entityType: 'OFFICIAL_STATISTICS',
-      details: { sourceName: req.body.sourceName, importedRows: rows.length },
+      details: {
+        sourceName: req.body.sourceName,
+        importedRows: insertedCount,
+        skippedRows: rows.length - insertedCount,
+      },
       ipAddress: req.ip,
     });
   }
 
-  return sendSuccess(res, { importedCount: rows.length, rows }, {}, 201);
+  return sendSuccess(res, {
+    importedCount: insertedCount,
+    skippedCount: rows.length - insertedCount,
+    rows,
+  }, {}, 201);
 }));
 
 export default router;

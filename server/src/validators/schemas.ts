@@ -54,7 +54,7 @@ export const alertStatusSchema = z.object({
 export const createUserSchema = z.object({
   email: z.string().email(),
   fullName: z.string().min(2).max(120),
-  password: z.string().min(8).default('Sentinel@2026'),
+  password: z.string().min(12),
   badgeNumber: z.string().max(40).optional().nullable(),
   phone: z.string().optional().nullable(),
   role: z.enum([

@@ -50,6 +50,15 @@ const SEV_COLORS: Record<string, string> = {
   LOW: '#22C55E',
 };
 
+export function createSafeTooltip(lines: string[]): HTMLDivElement {
+  const tooltip = document.createElement('div');
+  lines.forEach((line, index) => {
+    if (index > 0) tooltip.append(document.createElement('br'));
+    tooltip.append(document.createTextNode(line));
+  });
+  return tooltip;
+}
+
 export function TelanganaMap({
   features,
   riskZones = [],
@@ -130,7 +139,7 @@ export function TelanganaMap({
           fillColor: color,
           fillOpacity: 0.14,
         })
-          .bindTooltip(`${rz.name} · Score ${rz.riskScore} (${rz.riskLevel})`)
+          .bindTooltip(createSafeTooltip([`${rz.name} · Score ${rz.riskScore} (${rz.riskLevel})`]))
           .addTo(group);
       });
     }
@@ -156,9 +165,11 @@ export function TelanganaMap({
         fillOpacity: 0.9,
       });
 
-      marker.bindTooltip(
-        `<div style="font-size:12px"><strong>${feat.properties.incidentCode}</strong><br/>${feat.properties.title}<br/>${feat.properties.locality} (${feat.properties.severity})</div>`
-      );
+      marker.bindTooltip(createSafeTooltip([
+        feat.properties.incidentCode,
+        feat.properties.title,
+        `${feat.properties.locality} (${feat.properties.severity})`,
+      ]));
 
       if (onSelectIncident) {
         marker.on('click', () => onSelectIncident({ ...feat.properties, lat, lng }));

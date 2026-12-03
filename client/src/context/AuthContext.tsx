@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { readBrowserStorage, removeBrowserStorage, writeBrowserStorage } from '../lib/browserStorage';
 import { connectSocket, disconnectSocket } from '../lib/socket';
 
 export interface AuthUser {
@@ -15,7 +16,7 @@ export interface AuthUser {
 }
 
 interface AuthContextValue {
-  user: AuthUser;
+  user: AuthUser | null;
   permissions: string[];
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -23,43 +24,59 @@ interface AuthContextValue {
   hasPerm: (perm: string) => boolean;
 }
 
-const DEFAULT_OPERATOR: AuthUser = {
-  id: 'usr-super',
-  email: 'admin@urbansentinel.ts.demo',
-  fullName: 'Telangana Command Desk',
-  badgeNumber: 'TS-CMD-001',
-  phone: '+91-9848011001',
-  role: 'SUPER_ADMIN',
-  assignedDistrictId: null,
-  isActive: true,
-  themePreference: 'dark',
-};
-
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser>(DEFAULT_OPERATOR);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [permissions, setPermissions] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const token = readBrowserStorage('urban_sentinel_token');
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    connectSocket(token);
     api
       .get('/auth/me')
       .then((res) => {
-        if (res.data?.data?.user) setUser(res.data.data.user);
-        if (res.data?.data?.permissions) setPermissions(res.data.data.permissions);
+        setUser(res.data?.data?.user ?? null);
+        setPermissions(Array.isArray(res.data?.data?.permissions) ? res.data.data.permissions : []);
       })
       .catch(() => {
-        // Keep default operator if backend is still starting
-      });
+        setUser(null);
+        setPermissions([]);
+        disconnectSocket();
+      })
+      .finally(() => setLoading(false));
 
-    connectSocket(localStorage.getItem('urban_sentinel_token') || 'open-access');
     return () => disconnectSocket();
   }, []);
 
-  const login = async (_email: string, _password: string) => {};
-  const logout = async () => {};
-  const hasPerm = (_perm: string) => true;
+  const login = async (email: string, password: string) => {
+    const res = await api.post('/auth/login', { email, password });
+    const { token, user: loggedUser, permissions: perms } = res.data.data;
+    writeBrowserStorage('urban_sentinel_token', token);
+    setUser(loggedUser);
+    setPermissions(perms || []);
+    connectSocket(token);
+  };
+
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      // ignore
+    }
+    removeBrowserStorage('urban_sentinel_token');
+    setUser(null);
+    setPermissions([]);
+    disconnectSocket();
+  };
+
+  const hasPerm = (perm: string) => permissions.includes(perm);
 
   return (
     <AuthContext.Provider value={{ user, permissions, loading, login, logout, hasPerm }}>

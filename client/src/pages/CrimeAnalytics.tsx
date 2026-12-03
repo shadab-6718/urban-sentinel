@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Bar, Line } from 'react-chartjs-2';
+import '../lib/chartSetup';
 import { api } from '../lib/api';
 
 export function CrimeAnalytics({ selectedDistrict }: { selectedDistrict: string }) {

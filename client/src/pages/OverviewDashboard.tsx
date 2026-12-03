@@ -2,24 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Maximize2, RefreshCw } from 'lucide-react';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  ArcElement,
-  Tooltip,
-  Legend,
-  Filler,
-} from 'chart.js';
 import { Line, Doughnut } from 'react-chartjs-2';
+import '../lib/chartSetup';
 import { api } from '../lib/api';
+import { dashboardOverviewQueryOptions } from '../lib/dashboardQueries';
 import { GeoIncidentFeature, TelanganaMap } from '../components/TelanganaMap';
 import { formatISTDateTime, severityBadgeClass, statusBadgeClass } from '../lib/formatters';
-
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Tooltip, Legend, Filler);
 
 const CITY_FOCUS: Record<string, { center: [number, number]; zoom: number }> = {
   Hyderabad: { center: [17.42, 78.44], zoom: 11 },
@@ -38,9 +26,8 @@ export function OverviewDashboard({
   const [mapFocus, setMapFocus] = useState<'Hyderabad' | 'Warangal' | 'Karimnagar' | 'ALL'>('Hyderabad');
 
   const { data: overview, isLoading, isError, refetch } = useQuery({
-    queryKey: ['dashboard', 'overview', selectedDistrict, dateWindow],
-    queryFn: async () =>
-      (await api.get(`/dashboard/overview?district=${encodeURIComponent(selectedDistrict)}&days=${dateWindow}`)).data.data,
+    ...dashboardOverviewQueryOptions(selectedDistrict, dateWindow),
+    select: (response) => response.data,
   });
 
   const { data: trends } = useQuery({
@@ -49,7 +36,11 @@ export function OverviewDashboard({
       (await api.get(`/dashboard/crime-trends?district=${encodeURIComponent(selectedDistrict)}&days=20`)).data.data,
   });
 
-  const { data: districtsSummary } = useQuery({
+  const {
+    data: districtsSummary,
+    isLoading: districtsSummaryLoading,
+    isError: districtsSummaryError,
+  } = useQuery({
     queryKey: ['dashboard', 'districts', dateWindow],
     queryFn: async () => (await api.get(`/dashboard/district-summary?days=${dateWindow}`)).data.data,
   });
@@ -60,7 +51,11 @@ export function OverviewDashboard({
       (await api.get(`/dashboard/recent-incidents?district=${encodeURIComponent(selectedDistrict)}&limit=6`)).data.data,
   });
 
-  const { data: riskSummary } = useQuery({
+  const {
+    data: riskSummary,
+    isLoading: riskSummaryLoading,
+    isError: riskSummaryError,
+  } = useQuery({
     queryKey: ['dashboard', 'risk-summary', selectedDistrict],
     queryFn: async () =>
       (await api.get(`/dashboard/risk-summary?district=${encodeURIComponent(selectedDistrict)}`)).data.data,
@@ -134,6 +129,15 @@ export function OverviewDashboard({
           Failed to load dashboard telemetry. Ensure the backend API is running and retry.
         </div>
       )}
+      {!isLoading && !isError && kpis?.totalReported === 0 && (
+        <div
+          role="status"
+          className="p-4 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border font-body text-body-md"
+        >
+          No incident records match the current district and date filters. News articles and state-level official statistics
+          are shown separately and are not treated as incidents.
+        </div>
+      )}
 
       {/* 6-KPI Operational Strip */}
       <section aria-label="Operational Metrics" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-gutter-md">
@@ -205,7 +209,7 @@ export function OverviewDashboard({
             <div>
               <h2 className="font-headline text-headline-sm">Telangana Geospatial Activity</h2>
               <p className="font-body text-body-sm text-light-muted dark:text-dark-muted">
-                Live database coordinates · {features.length} plotted records
+                Reported incident coordinates · {features.length} plotted records
               </p>
             </div>
             <div className="flex items-center gap-gutter-xs">
@@ -246,22 +250,36 @@ export function OverviewDashboard({
             </Link>
           </div>
           <div className="divide-y divide-light-border dark:divide-dark-border flex-1 overflow-y-auto max-h-[380px]">
-            {(riskSummary?.activeWarnings ?? []).map((w: { id: string; alertCode: string; title: string; riskLevel: string; riskScore: number; percentageChange: number }) => (
-              <Link
-                key={w.id}
-                to="/warnings"
-                className="block px-gutter-lg py-gutter-md hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary"
-              >
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">{w.alertCode}</span>
-                  <span className={`px-1.5 py-0.5 rounded-sm border font-mono text-mono-sm ${severityBadgeClass(w.riskLevel)}`}>
-                    {w.riskLevel} · {w.riskScore}
-                  </span>
-                </div>
-                <div className="font-label text-label-md">{w.title}</div>
-                <div className="font-mono text-mono-sm text-high-text mt-0.5">+{w.percentageChange}% vs 90d baseline</div>
-              </Link>
-            ))}
+            {riskSummaryLoading ? (
+              <p className="px-gutter-lg py-gutter-md text-body-sm text-light-muted dark:text-dark-muted">
+                Loading warning signals...
+              </p>
+            ) : riskSummaryError ? (
+              <p role="alert" className="px-gutter-lg py-gutter-md text-body-sm text-critical-text">
+                Warning signals could not be loaded.
+              </p>
+            ) : (riskSummary?.activeWarnings ?? []).length === 0 ? (
+              <p role="status" className="px-gutter-lg py-gutter-md text-body-sm text-light-muted dark:text-dark-muted">
+                No active warnings. Warning generation requires recent matching incident records and a configured surge.
+              </p>
+            ) : (
+              (riskSummary?.activeWarnings ?? []).map((w: { id: string; alertCode: string; title: string; riskLevel: string; riskScore: number; percentageChange: number }) => (
+                <Link
+                  key={w.id}
+                  to="/warnings"
+                  className="block px-gutter-lg py-gutter-md hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">{w.alertCode}</span>
+                    <span className={`px-1.5 py-0.5 rounded-sm border font-mono text-mono-sm ${severityBadgeClass(w.riskLevel)}`}>
+                      {w.riskLevel} · {w.riskScore}
+                    </span>
+                  </div>
+                  <div className="font-label text-label-md">{w.title}</div>
+                  <div className="font-mono text-mono-sm text-high-text mt-0.5">+{w.percentageChange}% vs 90d baseline</div>
+                </Link>
+              ))
+            )}
           </div>
         </div>
       </section>
@@ -325,7 +343,15 @@ export function OverviewDashboard({
             <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">TOP 6</span>
           </div>
           <div className="flex flex-col gap-gutter-md">
-            {topDistricts.map((d) => (
+            {districtsSummaryLoading ? (
+              <p className="text-body-sm text-light-muted dark:text-dark-muted">Loading district activity...</p>
+            ) : districtsSummaryError ? (
+              <p role="alert" className="text-body-sm text-critical-text">District activity could not be loaded.</p>
+            ) : topDistricts.length === 0 ? (
+              <p role="status" className="text-body-sm text-light-muted dark:text-dark-muted">
+                No district master data is configured.
+              </p>
+            ) : topDistricts.map((d) => (
               <div key={d.districtName}>
                 <div className="flex items-center justify-between text-body-sm mb-1">
                   <span>{d.districtName}</span>
@@ -365,6 +391,13 @@ export function OverviewDashboard({
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-border dark:divide-dark-border text-body-sm">
+                {recentIncidents !== undefined && recentIncidents.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-5 px-4 text-center text-light-muted dark:text-dark-muted">
+                      No incident records match the current filters.
+                    </td>
+                  </tr>
+                )}
                 {(recentIncidents ?? []).map((inc: { id: string; incidentCode: string; title: string; locality: string; districtName: string; incidentAt: string; severity: string; verificationStatus: string }) => (
                   <tr key={inc.id} className="hover:bg-light-surface-secondary dark:hover:bg-dark-surface-secondary">
                     <td className="py-2.5 px-4 font-mono text-mono-sm text-secondary-accent">{inc.incidentCode}</td>

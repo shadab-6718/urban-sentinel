@@ -106,6 +106,7 @@ export function parseCsvRecords(csvText: string): string[][] {
   let record: string[] = [];
   let field = '';
   let inQuotes = false;
+  let closedQuote = false;
 
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
@@ -117,6 +118,7 @@ export function parseCsvRecords(csvText: string): string[][] {
           index += 1;
         } else {
           inQuotes = false;
+          closedQuote = true;
         }
       } else {
         field += character;
@@ -124,17 +126,23 @@ export function parseCsvRecords(csvText: string): string[][] {
       continue;
     }
 
+    if (closedQuote && character !== ',' && character !== '\r' && character !== '\n') {
+      throw new Error(`Unexpected character after a quoted CSV field at character ${index + 1}.`);
+    }
+
     if (character === '"' && field.length === 0) {
       inQuotes = true;
     } else if (character === ',') {
       record.push(field);
       field = '';
+      closedQuote = false;
     } else if (character === '\r' || character === '\n') {
       if (character === '\r' && text[index + 1] === '\n') index += 1;
       record.push(field);
       if (record.some((value) => value.length > 0)) records.push(record);
       record = [];
       field = '';
+      closedQuote = false;
     } else if (character === '"') {
       throw new Error(`Unexpected quote outside a quoted CSV field at character ${index + 1}.`);
     } else {
@@ -197,13 +205,16 @@ function validHttpUrl(value: string): boolean {
 }
 
 function validSourceDate(value: string): boolean {
-  if (!value) return false;
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
-  if (dateOnly) {
-    const parsed = new Date(`${value}T00:00:00.000Z`);
-    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-  }
-  return !Number.isNaN(Date.parse(value));
+  if (dateOnly) return validCalendarDate(value);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return false;
+  return validCalendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
+}
+
+function validCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function validateNewsRow(row: Record<string, string>): string | null {
@@ -289,6 +300,13 @@ function normalizedLabel(value: string): string {
   return value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('en');
 }
 
+export function resolveTelanganaDistrictId(
+  label: string | null,
+  districtByName: ReadonlyMap<string, string>
+): string | null {
+  return label ? districtByName.get(normalizedLabel(label)) ?? null : null;
+}
+
 function sourceDate(value: string): Date {
   return new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00.000Z` : value);
 }
@@ -297,12 +315,17 @@ function datePrecision(value: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? 'DATE' : 'DATETIME';
 }
 
-function parseBoolean(value: string): boolean {
-  return value.trim().toLowerCase() === 'true';
-}
-
 function rawJson(value: Record<string, string>): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
+}
+
+function originalDatasetForRow(dataset: PreparedCleanedDataset, row: CleanedDatasetRow): string {
+  if (dataset.datasetKind === 'OFFICIAL_STATISTICS') {
+    return normalizedLabel(row.rawRow.category) === 'murder' ? 'table_014.csv' : 'table_011.csv';
+  }
+  if (dataset.datasetKind === 'NEWS_ARTICLES') return 'news.parquet';
+  if (dataset.datasetKind === 'NEWS_EVENT_CLUSTERS') return 'news_events.parquet';
+  return 'data_source_manifest.csv';
 }
 
 async function createRowsInChunks(
@@ -339,14 +362,18 @@ export async function prepareCleanedDatasetBatch(directory: string): Promise<Pre
     const fileSha256 = createHash('sha256').update(fileBytes).digest('hex');
     const csvText = fileBytes.toString('utf8');
     const records = parseCsvObjects(csvText, spec.headers, spec.fileName);
-    const sourceNameByFile: Record<string, string> = {
-      'ncrb_official_statistics.csv': 'table_011.csv',
-      'crime_news_records.csv': 'news.parquet',
-      'crime_distinct_events.csv': 'news_events.parquet',
+    const sourceNamesByFile: Record<string, string[]> = {
+      'ncrb_official_statistics.csv': ['table_011.csv', 'table_014.csv'],
+      'crime_news_records.csv': ['news.parquet'],
+      'crime_distinct_events.csv': ['news_events.parquet'],
     };
-    const manifest = spec.datasetKind === 'MANIFEST'
-      ? null
-      : manifestBySource.get(sourceNameByFile[spec.fileName]) ?? null;
+    const sourceNames = sourceNamesByFile[spec.fileName];
+    const manifests = spec.datasetKind === 'MANIFEST' || !sourceNames
+      ? []
+      : sourceNames
+        .map((sourceName) => manifestBySource.get(sourceName))
+        .filter((entry): entry is Record<string, string> => entry !== undefined);
+    const manifest = manifests[0] ?? null;
 
     datasets.push({
       fileName: spec.fileName,
@@ -357,7 +384,7 @@ export async function prepareCleanedDatasetBatch(directory: string): Promise<Pre
       sourceUrl: manifest?.source_url || null,
       geographicalCoverage: manifest?.geographical_coverage || null,
       yearDateCoverage: manifest?.year_date_coverage || null,
-      transformations: manifest?.transformations || null,
+      transformations: manifests.map((entry) => `${entry.original_dataset}: ${entry.transformations}`).join(' | ') || null,
       rows: records.map((rawRow, index) => ({
         sourceRowNumber: index + 2,
         sourceRecordKey: sourceKey(spec.datasetKind, rawRow),
@@ -473,6 +500,16 @@ export async function persistCleanedDatasetBatch(
     const eventCandidates: Array<{ row: CleanedDatasetRow; id: string; sourceClusterId: string; data: Prisma.CrimeEventClusterCreateManyInput }> = [];
     const rowKey = (fileName: string, sourceRowNumber: number) => `${fileName}:${sourceRowNumber}`;
 
+    for (const dataset of batch.datasets) {
+      if (dataset.datasetKind !== 'MANIFEST') continue;
+      for (const row of dataset.rows) {
+        rowOutcomes.set(rowKey(dataset.fileName, row.sourceRowNumber), {
+          status: importedStatus(row.status),
+          outcomeReason: row.outcomeReason,
+        });
+      }
+    }
+
     for (const row of statistics.rows) {
       const source = row.rawRow;
       if (row.status !== 'VALIDATED') {
@@ -521,6 +558,7 @@ export async function persistCleanedDatasetBatch(
       }
       const id = stableUuid('news-article', source.content_hash);
       const districtLabel = source.district_source || source.district_name || null;
+      const districtId = resolveTelanganaDistrictId(districtLabel, districtByName);
       const categoryLabel = source.category_name || null;
       const relevanceScore = source.relevance_score ? Number(source.relevance_score) : null;
       articleCandidates.push({
@@ -534,7 +572,7 @@ export async function persistCleanedDatasetBatch(
           url: source.url,
           sourceName: source.publisher || source.source_name,
           publishedAt: sourceDate(source.published_at),
-          districtId: districtLabel ? districtByName.get(normalizedLabel(districtLabel)) ?? null : null,
+          districtId,
           geographyId: state.id,
           districtLabel,
           stateCode: source.state_code,
@@ -547,7 +585,7 @@ export async function persistCleanedDatasetBatch(
               ? relevanceScore
               : undefined,
           trustLevel: source.trust_level || 'UNSPECIFIED',
-          isCorroborated: parseBoolean(source.is_corroborated),
+          isCorroborated: false,
           contentHash: source.content_hash,
           isDemo: false,
           datePrecision: datePrecision(source.published_at),
@@ -567,6 +605,7 @@ export async function persistCleanedDatasetBatch(
       }
       const id = stableUuid('crime-event-cluster', source.cluster_id);
       const districtLabel = source.district_source || source.district_name || null;
+      const districtId = resolveTelanganaDistrictId(districtLabel, districtByName);
       const categoryLabel = source.category_name || source.category;
       const publisherNames = source.publishers
         .split(',')
@@ -590,7 +629,7 @@ export async function persistCleanedDatasetBatch(
           categoryId: categoryByName.get(normalizedLabel(categoryLabel)) ?? null,
           stateCode: source.state_code,
           districtLabel,
-          districtId: districtLabel ? districtByName.get(normalizedLabel(districtLabel)) ?? null : null,
+          districtId,
           geographyId: state.id,
           locality: source.locality || null,
           victimGroup: source.victim_group || null,
@@ -747,7 +786,7 @@ export async function persistCleanedDatasetBatch(
       const rows = dataset.rows.map((row) => {
         const outcome = rowOutcomes.get(rowKey(dataset.fileName, row.sourceRowNumber));
         if (!outcome) throw new Error(`Import outcome was not determined for ${dataset.fileName} row ${row.sourceRowNumber}.`);
-        if (outcome.status === 'SKIPPED_DUPLICATE' || outcome.status === 'METADATA_ONLY') skippedCount += 1;
+        if (outcome.status === 'SKIPPED_DUPLICATE') skippedCount += 1;
         if (outcome.status === 'REJECTED') rejectedCount += 1;
         if (outcome.status === 'OUT_OF_SCOPE') outOfScopeCount += 1;
         return {
@@ -755,6 +794,7 @@ export async function persistCleanedDatasetBatch(
           sourceRowNumber: row.sourceRowNumber,
           sourceRecordKey: row.sourceRecordKey,
           rawRow: rawJson(row.rawRow),
+          normalizedRow: rawJson({ originalDataset: originalDatasetForRow(dataset, row) }),
           status: outcome.status,
           outcomeReason: outcome.outcomeReason,
           officialStatisticId: outcome.officialStatisticId,

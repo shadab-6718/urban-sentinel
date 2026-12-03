@@ -11,6 +11,7 @@
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate deploy",
+    "admin:bootstrap": "tsx src/scripts/bootstrapAdmin.ts",
     "datasets:preview": "tsx src/scripts/importCleanedDatasets.ts",
     "datasets:import": "tsx src/scripts/importCleanedDatasets.ts --commit",
     "seed": "tsx prisma/seed.ts"

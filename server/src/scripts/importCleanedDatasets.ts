@@ -5,21 +5,9 @@ import {
   persistCleanedDatasetBatch,
   prepareCleanedDatasetBatch,
 } from '../integrations/cleanedDatasetImport';
+import { assertDevelopmentDatabaseUrl } from '../integrations/developmentDatabaseGuard';
 
 dotenv.config({ path: path.resolve(__dirname, '..', '..', '.env') });
-
-function assertDevelopmentDatabase(databaseUrl: string | undefined): void {
-  if (!databaseUrl) throw new Error('DATABASE_URL is required for a committed import.');
-  let databaseName: string;
-  try {
-    databaseName = decodeURIComponent(new URL(databaseUrl).pathname.replace(/^\/+/, ''));
-  } catch {
-    throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL.');
-  }
-  if (databaseName !== 'urban_sentinel_dev') {
-    throw new Error('Dataset persistence is restricted to the urban_sentinel_dev database.');
-  }
-}
 
 function sanitizeError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
@@ -52,7 +40,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  assertDevelopmentDatabase(process.env.DATABASE_URL);
+  assertDevelopmentDatabaseUrl(process.env.DATABASE_URL);
   const prisma = new PrismaClient();
   try {
     const result = await persistCleanedDatasetBatch(prisma, batch);

@@ -5,6 +5,7 @@ import { authenticate, requirePermission } from '../middleware/auth';
 import { incidentLabels, toIncidentRecord } from '../repositories/databaseRecords';
 import { validateBody } from '../middleware/validate';
 import { dataStore } from '../repositories/dataStore';
+import { loadDatabaseIntelligenceConfig } from '../repositories/intelligenceConfigRepository';
 import { computeRiskZones, detectPatternsAndWarnings } from '../intelligence/engine';
 import { emitRealtimeEvent } from '../sockets/socketServer';
 import { sendError, sendSuccess } from '../utils/formatters';
@@ -168,12 +169,11 @@ router.get('/:id', requirePermission('alerts:read'), asyncHandler(async (req, re
 
 router.post('/', requirePermission('alerts:create'), asyncHandler(async (req, res) => {
   if (dataStore.prisma) {
-    const [databaseIncidents, areas, districts, categories, settings, existingWarnings] = await Promise.all([
+    const [databaseIncidents, areas, districts, categories, existingWarnings] = await Promise.all([
       dataStore.prisma.incident.findMany({ include: incidentLabels }),
       dataStore.prisma.area.findMany(),
       dataStore.prisma.district.findMany(),
       dataStore.prisma.crimeCategory.findMany(),
-      dataStore.prisma.systemSetting.findMany(),
       dataStore.prisma.earlyWarning.findMany({ select: { id: true, alertCode: true, status: true } }),
     ]);
     const incidents = databaseIncidents.map(toIncidentRecord);
@@ -209,17 +209,12 @@ router.post('/', requirePermission('alerts:create'), asyncHandler(async (req, re
       isSensitive: category.isSensitive,
       isActive: category.isActive,
     }));
-    const getNumericSetting = (key: string, fallback: number) => {
-      const value = settings.find((setting) => setting.key === key)?.value;
-      return typeof value === 'number' ? value : fallback;
-    };
-    const config = {
-      hotspotRadiusMeters: getNumericSetting('hotspot_radius_meters', 1800),
-      hotspotMinIncidents: getNumericSetting('hotspot_min_incidents', 4),
-      alertSurgeThresholdPct: getNumericSetting('alert_surge_threshold_pct', 45),
-    };
+    const config = await loadDatabaseIntelligenceConfig(
+      dataStore.prisma,
+      dataStore.getIntelligenceConfig()
+    );
     const now = new Date();
-    const riskZones = computeRiskZones(incidents, areaRecords, districtRecords, categoryRecords, now);
+    const riskZones = computeRiskZones(incidents, areaRecords, districtRecords, categoryRecords, now, 'DATABASE');
     const generated = detectPatternsAndWarnings(incidents, areaRecords, districtRecords, categoryRecords, config, now);
     const warnings = generated.warnings.map((warning) => {
       const previous = existingWarnings.find((item) => item.id === warning.id);

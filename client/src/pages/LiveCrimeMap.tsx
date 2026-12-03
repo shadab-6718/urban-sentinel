@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Layers, X } from 'lucide-react';
 import { api } from '../lib/api';
@@ -24,13 +24,17 @@ export function LiveCrimeMap({ selectedDistrict }: { selectedDistrict: string })
   const [showHeatCircles, setShowHeatCircles] = useState(false);
   const [activeIncident, setActiveIncident] = useState<(GeoIncidentFeature['properties'] & { lat: number; lng: number }) | null>(null);
 
-  const { data: geoData, isLoading } = useQuery({
+  useEffect(() => {
+    if (selectedDistrict) setDistrict(selectedDistrict);
+  }, [selectedDistrict]);
+
+  const { data: geoData, isLoading, isError } = useQuery({
     queryKey: ['geo-incidents', 'live', district, severity, status],
     queryFn: async () =>
       (await api.get(`/geo/incidents?district=${encodeURIComponent(district)}&severity=${severity}&status=${status}`)).data.data,
   });
 
-  const { data: riskZones } = useQuery({
+  const { data: riskZones, isError: riskZonesError } = useQuery({
     queryKey: ['geo-risk-zones', district],
     queryFn: async () => (await api.get(`/geo/risk-zones?district=${encodeURIComponent(district)}`)).data.data as RiskZoneOverlay[],
   });
@@ -47,9 +51,25 @@ export function LiveCrimeMap({ selectedDistrict }: { selectedDistrict: string })
           </p>
         </div>
         <div className="flex items-center gap-2 font-mono text-mono-sm px-3 py-1.5 rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border">
-          <span>{isLoading ? 'Loading...' : `${features.length} incidents visible`}</span>
+          <span>{isLoading ? 'Loading...' : isError ? 'Map data unavailable' : `${features.length} incidents visible`}</span>
         </div>
       </div>
+
+      {isError && (
+        <p role="alert" className="text-critical-text">
+          Incident map data could not be loaded. Check the API connection and retry.
+        </p>
+      )}
+      {riskZonesError && (
+        <p role="alert" className="text-critical-text">
+          Risk-zone overlays could not be loaded.
+        </p>
+      )}
+      {!isLoading && !isError && features.length === 0 && (
+        <p role="status" className="text-light-muted dark:text-dark-muted">
+          No incidents match the selected map filters.
+        </p>
+      )}
 
       {/* Filter & Layer Bar */}
       <div className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">

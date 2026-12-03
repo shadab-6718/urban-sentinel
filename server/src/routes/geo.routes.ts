@@ -92,11 +92,23 @@ router.get('/heatmap', asyncHandler(async (req, res) => {
     ? await findDatabaseIncidents(dataStore.prisma, req.query as Record<string, unknown>)
     : filterGeoIncidents(req.query as Record<string, unknown>);
   const weights: Record<string, number> = { LOW: 0.25, MEDIUM: 0.5, HIGH: 0.8, CRITICAL: 1.0 };
-  const points = list.map((i) => ({
-    lat: i.latitude,
-    lng: i.longitude,
-    intensity: weights[i.severity] ?? 0.5,
-  }));
+  const canExact = req.user ? hasPermission(req.user.role, 'geo:exact_coords') : false;
+  const state = dataStore.getState();
+  const points = list.map((incident) => {
+    let { latitude, longitude } = incident;
+    const categoryIsSensitive = incident.categoryIsSensitive
+      ?? state.categories.find((category) => category.id === incident.categoryId)?.isSensitive;
+    if (!canExact && categoryIsSensitive) {
+      const generalized = generalizeCoordinate(latitude, longitude);
+      latitude = generalized.latitude;
+      longitude = generalized.longitude;
+    }
+    return {
+      lat: latitude,
+      lng: longitude,
+      intensity: weights[incident.severity] ?? 0.5,
+    };
+  });
   return sendSuccess(res, points);
 }));
 

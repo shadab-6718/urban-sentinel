@@ -3,6 +3,7 @@ import { asyncHandler } from '../middleware/asyncHandler';
 import { authenticate, requirePermission } from '../middleware/auth';
 import { dataStore } from '../repositories/dataStore';
 import { findDatabaseIncidents } from '../repositories/incidentsRepository';
+import { loadDatabaseIntelligenceConfig } from '../repositories/intelligenceConfigRepository';
 import { computeTrendSummary, detectSpatialHotspots } from '../intelligence/engine';
 import { fetchHyderabadWeatherContext } from '../integrations/externalServices';
 import { sendSuccess } from '../utils/formatters';
@@ -63,8 +64,12 @@ router.get('/overview', asyncHandler(async (req, res) => {
         orderBy: { riskScore: 'desc' },
       }),
     ]);
+    const intelligenceConfig = await loadDatabaseIntelligenceConfig(
+      dataStore.prisma,
+      dataStore.getIntelligenceConfig()
+    );
     const trend = computeTrendSummary(trendIncidents, days, now);
-    const hotspots = detectSpatialHotspots(filtered, dataStore.getIntelligenceConfig(), now);
+    const hotspots = detectSpatialHotspots(filtered, intelligenceConfig, now);
     const activeWarnings = warningRows.map((warning) => ({
       ...warning,
       districtName: warning.district.name,

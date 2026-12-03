@@ -147,6 +147,7 @@ export interface NewsArticleRecord {
   stateCode?: string | null;
   stateBasis?: string | null;
   locality?: string | null;
+  datePrecision?: string | null;
   categoryId?: string | null;
   categoryName?: string | null;
   categoryLabel?: string | null;
@@ -237,6 +238,8 @@ export interface OfficialStatisticRecord {
   percentageChange?: number | null;
   publicationYear: number;
   districtId?: string | null;
+  geographyId?: string | null;
+  jurisdictionLevel?: 'STATE' | 'DISTRICT' | null;
   districtName?: string | null;
   categoryId?: string | null;
   categoryName?: string | null;

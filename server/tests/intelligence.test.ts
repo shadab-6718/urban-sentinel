@@ -53,6 +53,40 @@ describe('Deterministic Intelligence Engine', () => {
     }
   });
 
+  it('does not generate database risk zones for areas without recent incidents', () => {
+    const zones = computeRiskZones(
+      [],
+      [bundle.areas[0]],
+      bundle.districts,
+      bundle.categories,
+      new Date('2026-01-30T12:00:00.000Z'),
+      'DATABASE'
+    );
+
+    expect(zones).toEqual([]);
+  });
+
+  it('labels database-backed risk zones with their actual data source', () => {
+    const now = new Date('2026-01-30T12:00:00.000Z');
+    const area = bundle.areas[0];
+    const incident = {
+      ...bundle.incidents[0],
+      areaId: area.id,
+      incidentAt: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
+    };
+    const zones = computeRiskZones(
+      [incident],
+      [area],
+      bundle.districts,
+      bundle.categories,
+      now,
+      'DATABASE'
+    );
+
+    expect(zones).toHaveLength(1);
+    expect(zones[0].dataSource).toBe('DATABASE (Deterministic Heuristic Model)');
+  });
+
   it('generates explainable early warnings with supporting incident references', () => {
     const { warnings } = detectPatternsAndWarnings(
       bundle.incidents,
@@ -64,5 +98,18 @@ describe('Deterministic Intelligence Engine', () => {
     expect(warnings.length).toBeGreaterThan(0);
     expect(warnings[0].supportingIncidentIds.length).toBeGreaterThanOrEqual(3);
     expect(warnings[0].explanation).toContain('last 7 days');
+  });
+
+  it('does not generate early warnings without supporting incidents', () => {
+    const { warnings } = detectPatternsAndWarnings(
+      [],
+      bundle.areas,
+      bundle.districts,
+      bundle.categories,
+      { hotspotRadiusMeters: 1800, hotspotMinIncidents: 4, alertSurgeThresholdPct: 45 },
+      new Date('2026-01-30T12:00:00.000Z')
+    );
+
+    expect(warnings).toEqual([]);
   });
 });

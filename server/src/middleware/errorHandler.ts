@@ -9,8 +9,9 @@ export function notFoundHandler(req: Request, res: Response) {
 export function errorHandler(err: Error, req: Request, res: Response, _next: NextFunction) {
   logger.error('Unhandled server error', {
     method: req.method,
-    url: req.originalUrl,
-    error: err.message,
+    path: req.path,
+    errorName: err.name,
+    errorCode: 'code' in err && typeof err.code === 'string' ? err.code : 'UNKNOWN',
   });
   return sendError(res, 500, 'INTERNAL_SERVER_ERROR', 'An unexpected server error occurred');
 }

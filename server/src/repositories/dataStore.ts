@@ -52,14 +52,8 @@ class UrbanSentinelDataStore {
 
   constructor() {
     if (!env.isLocalStore && env.DATABASE_URL) {
-      try {
-        this.prisma = new PrismaClient();
-        logger.info('PrismaClient initialized for PostgreSQL/PostGIS');
-      } catch (err) {
-        logger.warn('PrismaClient init failed, falling back to local store', {
-          error: (err as Error).message,
-        });
-      }
+      this.prisma = new PrismaClient();
+      logger.info('PrismaClient initialized for PostgreSQL/PostGIS');
     }
     this.state = this.createInitialState();
   }

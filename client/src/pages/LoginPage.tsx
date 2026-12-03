@@ -12,8 +12,9 @@ const DEMO_ACCOUNTS = [
 
 export function LoginPage() {
   const { login } = useAuth();
-  const [email, setEmail] = useState('analyst@urbansentinel.ts.demo');
-  const [password, setPassword] = useState('Sentinel@2026');
+  const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
+  const [email, setEmail] = useState(demoMode ? 'analyst@urbansentinel.ts.demo' : '');
+  const [password, setPassword] = useState(demoMode ? 'Sentinel@2026' : '');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -46,9 +47,15 @@ export function LoginPage() {
           </div>
         </div>
 
-        <div className="mb-4 px-3 py-2 rounded bg-moderate/10 border border-moderate/30 font-mono text-mono-sm text-moderate">
-          DEMO ENVIRONMENT — SYNTHETIC TELANGANA DATASET
-        </div>
+        {demoMode ? (
+          <div className="mb-4 px-3 py-2 rounded bg-moderate/10 border border-moderate/30 font-mono text-mono-sm text-moderate">
+            DEMO ENVIRONMENT — SYNTHETIC TELANGANA DATASET
+          </div>
+        ) : (
+          <div className="mb-4 px-3 py-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary font-mono text-mono-sm text-light-muted dark:text-dark-muted">
+            Authorized personnel only
+          </div>
+        )}
 
         {error && (
           <div className="mb-4 px-3 py-2 rounded bg-critical/15 border border-critical/30 text-critical-text flex items-center gap-2 text-body-sm">
@@ -95,30 +102,32 @@ export function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-5 pt-4 border-t border-light-border dark:border-dark-border">
-          <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase mb-2">
-            Quick Demo Role Switch (Password: Sentinel@2026)
+        {demoMode && (
+          <div className="mt-5 pt-4 border-t border-light-border dark:border-dark-border">
+            <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase mb-2">
+              Quick Demo Role Switch (Password: Sentinel@2026)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  onClick={() => {
+                    setEmail(acc.email);
+                    setPassword('Sentinel@2026');
+                  }}
+                  className={`px-2 py-1 rounded-sm font-mono text-mono-sm border ${
+                    email === acc.email
+                      ? 'bg-light-primary/15 dark:bg-dark-primary/20 border-light-primary dark:border-dark-primary text-light-primary dark:text-info-text'
+                      : 'bg-light-surface-secondary dark:bg-dark-surface-secondary border-light-border dark:border-dark-border text-light-muted dark:text-dark-muted'
+                  }`}
+                >
+                  {acc.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                onClick={() => {
-                  setEmail(acc.email);
-                  setPassword('Sentinel@2026');
-                }}
-                className={`px-2 py-1 rounded-sm font-mono text-mono-sm border ${
-                  email === acc.email
-                    ? 'bg-light-primary/15 dark:bg-dark-primary/20 border-light-primary dark:border-dark-primary text-light-primary dark:text-info-text'
-                    : 'bg-light-surface-secondary dark:bg-dark-surface-secondary border-light-border dark:border-dark-border text-light-muted dark:text-dark-muted'
-                }`}
-              >
-                {acc.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

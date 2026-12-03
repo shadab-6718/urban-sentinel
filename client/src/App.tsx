@@ -1,20 +1,22 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider } from './context/AuthContext';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Layout } from './components/Layout';
-import { OverviewDashboard } from './pages/OverviewDashboard';
-import { LiveCrimeMap } from './pages/LiveCrimeMap';
-import { IncidentManagement } from './pages/IncidentManagement';
-import { NewsIntelligence } from './pages/NewsIntelligence';
-import { CrimeAnalytics } from './pages/CrimeAnalytics';
-import { EarlyWarningCenter } from './pages/EarlyWarningCenter';
-import { VerificationCenter } from './pages/VerificationCenter';
-import { OfficialStatistics } from './pages/OfficialStatistics';
-import { NotificationCenter } from './pages/NotificationCenter';
-import { UserManagement } from './pages/UserManagement';
-import { SettingsPage } from './pages/SettingsPage';
+
+const LoginPage = lazy(() => import('./pages/LoginPage').then((module) => ({ default: module.LoginPage })));
+const OverviewDashboard = lazy(() => import('./pages/OverviewDashboard').then((module) => ({ default: module.OverviewDashboard })));
+const LiveCrimeMap = lazy(() => import('./pages/LiveCrimeMap').then((module) => ({ default: module.LiveCrimeMap })));
+const IncidentManagement = lazy(() => import('./pages/IncidentManagement').then((module) => ({ default: module.IncidentManagement })));
+const NewsIntelligence = lazy(() => import('./pages/NewsIntelligence').then((module) => ({ default: module.NewsIntelligence })));
+const CrimeAnalytics = lazy(() => import('./pages/CrimeAnalytics').then((module) => ({ default: module.CrimeAnalytics })));
+const EarlyWarningCenter = lazy(() => import('./pages/EarlyWarningCenter').then((module) => ({ default: module.EarlyWarningCenter })));
+const VerificationCenter = lazy(() => import('./pages/VerificationCenter').then((module) => ({ default: module.VerificationCenter })));
+const OfficialStatistics = lazy(() => import('./pages/OfficialStatistics').then((module) => ({ default: module.OfficialStatistics })));
+const NotificationCenter = lazy(() => import('./pages/NotificationCenter').then((module) => ({ default: module.NotificationCenter })));
+const UserManagement = lazy(() => import('./pages/UserManagement').then((module) => ({ default: module.UserManagement })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,8 +28,26 @@ const queryClient = new QueryClient({
 });
 
 function AppRoutes() {
-  const [selectedDistrict, setSelectedDistrict] = useState('Hyderabad');
+  const { user, loading } = useAuth();
+  const queryClient = useQueryClient();
+  const [selectedDistrict, setSelectedDistrict] = useState('ALL');
   const [dateWindow, setDateWindow] = useState(30);
+
+  useEffect(() => {
+    if (!user) queryClient.clear();
+  }, [queryClient, user]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-light-background dark:bg-dark-background font-mono text-mono-md">
+        Initializing URBAN SENTINEL...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
 
   return (
     <Routes>
@@ -67,7 +87,15 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
-            <AppRoutes />
+            <Suspense
+              fallback={
+                <div className="min-h-screen flex items-center justify-center bg-light-background dark:bg-dark-background font-mono text-mono-md">
+                  Loading URBAN SENTINEL...
+                </div>
+              }
+            >
+              <AppRoutes />
+            </Suspense>
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>

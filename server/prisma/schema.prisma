@@ -13,6 +13,7 @@ enum RoleName {
   INTELLIGENCE_ANALYST
   VERIFICATION_OFFICER
   READ_ONLY_VIEWER
+  CITIZEN
 }
 
 enum IncidentSeverity {
@@ -61,6 +62,15 @@ enum NotificationPriority {
 enum TelanganaGeographyLevel {
   STATE
   DISTRICT
+  CITY
+}
+
+enum CitizenReportStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  RESOLVED
 }
 
 enum DataImportBatchStatus {
@@ -144,7 +154,10 @@ model User {
   auditLogs          AuditLog[]
   savedFilters       SavedFilter[]
   updatedSettings    SystemSetting[]
-  importBatches   DataImportBatch[]
+  importBatches      DataImportBatch[]
+  submittedReports   CitizenReport[]        @relation("CitizenReporter")
+  reviewedReports    CitizenReport[]        @relation("CitizenReportReviewer")
+  citizenReportReviews CitizenReportReview[]
   createdAt          DateTime               @default(now()) @map("created_at")
   updatedAt          DateTime               @updatedAt @map("updated_at")
 
@@ -175,6 +188,7 @@ model District {
   crimeReports       CrimeReport[]
   officialStatistics OfficialStatistic[]
   eventClusters     CrimeEventCluster[]
+  citizenReports    CitizenReport[]
 
   @@map("districts")
 }
@@ -245,6 +259,7 @@ model CrimeCategory {
   earlyWarnings         EarlyWarning[]
   officialStatistics    OfficialStatistic[]
   eventClusters     CrimeEventCluster[]
+  citizenReports    CitizenReport[]
 
   @@map("crime_categories")
 }
@@ -283,6 +298,7 @@ model Incident {
   evidence           IncidentEvidence[]
   verifications      IncidentVerification[]
   linkedNews         NewsArticle[]
+  promotedFromReport CitizenReport?
   createdAt          DateTime               @default(now()) @map("created_at")
   updatedAt          DateTime               @updatedAt @map("updated_at")
 
@@ -357,6 +373,7 @@ model NewsArticle {
   districtLabel    String?        @map("district_label")
   stateCode        String?        @map("state_code")
   stateBasis       String?        @map("state_basis")
+  geoScope         String?        @map("geo_scope")
   locality         String?
   categoryId       String?        @map("category_id")
   category         CrimeCategory? @relation(fields: [categoryId], references: [id])
@@ -543,6 +560,11 @@ model OfficialStatistic {
   reportedCount      Int            @map("reported_count")
   chargeSheetedCount Int?           @map("charge_sheeted_count")
   convictionRate     Float?         @map("conviction_rate")
+  chargesheetingRate Float?         @map("chargesheeting_rate")
+  crimeRatePerLakh   Float?         @map("crime_rate_per_lakh")
+  populationLakhs    Float?         @map("population_lakhs")
+  originalDataset    String?        @map("original_dataset")
+  stateCode          String?        @map("state_code")
   sourceUrl          String?        @map("source_url")
   importedAt         DateTime       @default(now()) @map("imported_at")
   isOfficial         Boolean        @default(false) @map("is_official")
@@ -646,4 +668,57 @@ model SystemSetting {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("system_settings")
+}
+
+model CitizenReport {
+  id                 String              @id @default(uuid())
+  reportCode         String              @unique @map("report_code")
+  reporterId         String              @map("reporter_id")
+  reporter           User                @relation("CitizenReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  categoryId         String              @map("category_id")
+  category           CrimeCategory       @relation(fields: [categoryId], references: [id])
+  title              String
+  description        String
+  incidentAt         DateTime            @map("incident_at")
+  districtId         String?             @map("district_id")
+  district           District?           @relation(fields: [districtId], references: [id])
+  locality           String
+  latitude           Float?
+  longitude          Float?
+  contactPhone       String?             @map("contact_phone")
+  contactEmail       String?             @map("contact_email")
+  evidenceFiles      Json?               @map("evidence_files")
+  status             CitizenReportStatus @default(SUBMITTED)
+  adminNotes         String?             @map("admin_notes")
+  reviewedById       String?             @map("reviewed_by_id")
+  reviewedBy         User?               @relation("CitizenReportReviewer", fields: [reviewedById], references: [id])
+  reviewedAt         DateTime?           @map("reviewed_at")
+  duplicateOfId      String?             @map("duplicate_of_id")
+  duplicateOf        CitizenReport?      @relation("CitizenReportDuplicates", fields: [duplicateOfId], references: [id])
+  potentialDuplicates CitizenReport[]    @relation("CitizenReportDuplicates")
+  promotedIncidentId String?             @unique @map("promoted_incident_id")
+  promotedIncident   Incident?           @relation(fields: [promotedIncidentId], references: [id])
+  reviews            CitizenReportReview[]
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@index([reporterId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([districtId, categoryId])
+  @@map("citizen_reports")
+}
+
+model CitizenReportReview {
+  id             String              @id @default(uuid())
+  reportId       String              @map("report_id")
+  report         CitizenReport       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reviewerId     String              @map("reviewer_id")
+  reviewer       User                @relation(fields: [reviewerId], references: [id])
+  previousStatus CitizenReportStatus @map("previous_status")
+  newStatus      CitizenReportStatus @map("new_status")
+  notes          String
+  createdAt      DateTime            @default(now()) @map("created_at")
+
+  @@index([reportId, createdAt(sort: Desc)])
+  @@map("citizen_report_reviews")
 }

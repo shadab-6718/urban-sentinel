@@ -146,6 +146,7 @@ export interface NewsArticleRecord {
   districtLabel?: string | null;
   stateCode?: string | null;
   stateBasis?: string | null;
+  geoScope?: string | null;
   locality?: string | null;
   datePrecision?: string | null;
   categoryId?: string | null;
@@ -239,13 +240,18 @@ export interface OfficialStatisticRecord {
   publicationYear: number;
   districtId?: string | null;
   geographyId?: string | null;
-  jurisdictionLevel?: 'STATE' | 'DISTRICT' | null;
+  jurisdictionLevel?: 'STATE' | 'DISTRICT' | 'CITY' | null;
   districtName?: string | null;
   categoryId?: string | null;
   categoryName?: string | null;
   reportedCount: number;
   chargeSheetedCount?: number | null;
   convictionRate?: number | null;
+  chargesheetingRate?: number | null;
+  crimeRatePerLakh?: number | null;
+  populationLakhs?: number | null;
+  originalDataset?: string | null;
+  stateCode?: string | null;
   sourceUrl?: string | null;
   importedAt: string;
   isOfficial: boolean;

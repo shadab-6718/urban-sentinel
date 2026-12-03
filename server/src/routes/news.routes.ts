@@ -56,6 +56,9 @@ router.get('/', requirePermission('news:read'), asyncHandler(async (req, res) =>
   const district = typeof req.query.district === 'string' ? req.query.district : '';
   const category = typeof req.query.category === 'string' ? req.query.category : '';
   const trustLevel = typeof req.query.trustLevel === 'string' ? req.query.trustLevel : '';
+  const geoScope = typeof req.query.geoScope === 'string' ? req.query.geoScope.trim() : '';
+  const from = typeof req.query.from === 'string' ? req.query.from.trim() : '';
+  const to = typeof req.query.to === 'string' ? req.query.to.trim() : '';
 
   if (dataStore.prisma) {
     const filters: Prisma.NewsArticleWhereInput[] = [];
@@ -88,6 +91,11 @@ router.get('/', requirePermission('news:read'), asyncHandler(async (req, res) =>
       });
     }
     if (trustLevel && trustLevel !== 'ALL') filters.push({ trustLevel });
+    if (geoScope && geoScope !== 'ALL') filters.push({ geoScope });
+    const publishedAt: { gte?: Date; lte?: Date } = {};
+    if (from && !Number.isNaN(Date.parse(from))) publishedAt.gte = new Date(from);
+    if (to && !Number.isNaN(Date.parse(to))) publishedAt.lte = new Date(to);
+    if (publishedAt.gte || publishedAt.lte) filters.push({ publishedAt });
 
     const where: Prisma.NewsArticleWhereInput = { AND: filters };
     const [records, total] = await dataStore.prisma.$transaction([

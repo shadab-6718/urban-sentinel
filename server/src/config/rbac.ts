@@ -3,7 +3,8 @@ export type RoleName =
   | 'POLICE_ADMIN'
   | 'INTELLIGENCE_ANALYST'
   | 'VERIFICATION_OFFICER'
-  | 'READ_ONLY_VIEWER';
+  | 'READ_ONLY_VIEWER'
+  | 'CITIZEN';
 
 export type Permission =
   | 'dashboard:read'
@@ -13,6 +14,12 @@ export type Permission =
   | 'incidents:delete'
   | 'incidents:export'
   | 'incidents:verify'
+  | 'citizen_reports:read'
+  | 'citizen_reports:manage'
+  | 'citizen:portal'
+  | 'citizen:reports:create'
+  | 'citizen:reports:read_own'
+  | 'public:read'
   | 'geo:read'
   | 'geo:exact_coords'
   | 'analytics:read'
@@ -39,6 +46,9 @@ export const ROLE_PERMISSIONS: Record<RoleName, Permission[]> = {
     'incidents:delete',
     'incidents:export',
     'incidents:verify',
+    'citizen_reports:read',
+    'citizen_reports:manage',
+    'public:read',
     'geo:read',
     'geo:exact_coords',
     'analytics:read',
@@ -63,6 +73,9 @@ export const ROLE_PERMISSIONS: Record<RoleName, Permission[]> = {
     'incidents:update',
     'incidents:export',
     'incidents:verify',
+    'citizen_reports:read',
+    'citizen_reports:manage',
+    'public:read',
     'geo:read',
     'geo:exact_coords',
     'analytics:read',
@@ -84,6 +97,9 @@ export const ROLE_PERMISSIONS: Record<RoleName, Permission[]> = {
     'incidents:create',
     'incidents:update',
     'incidents:export',
+    'citizen_reports:read',
+    'citizen_reports:manage',
+    'public:read',
     'geo:read',
     'geo:exact_coords',
     'analytics:read',
@@ -101,6 +117,9 @@ export const ROLE_PERMISSIONS: Record<RoleName, Permission[]> = {
     'incidents:read',
     'incidents:update',
     'incidents:verify',
+    'citizen_reports:read',
+    'citizen_reports:manage',
+    'public:read',
     'geo:read',
     'geo:exact_coords',
     'analytics:read',
@@ -113,6 +132,8 @@ export const ROLE_PERMISSIONS: Record<RoleName, Permission[]> = {
   READ_ONLY_VIEWER: [
     'dashboard:read',
     'incidents:read',
+    'citizen_reports:read',
+    'public:read',
     'geo:read',
     'analytics:read',
     'news:read',
@@ -121,8 +142,24 @@ export const ROLE_PERMISSIONS: Record<RoleName, Permission[]> = {
     'notifications:read',
     'settings:read',
   ],
+  CITIZEN: [
+    'citizen:portal',
+    'citizen:reports:create',
+    'citizen:reports:read_own',
+    'public:read',
+    'notifications:read',
+    'settings:read',
+  ],
 };
 
 export function hasPermission(role: RoleName, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
+}
+
+export function isCitizenRole(role: string | undefined | null): boolean {
+  return role === 'CITIZEN';
+}
+
+export function isAdminOrStaffRole(role: string | undefined | null): boolean {
+  return Boolean(role && role !== 'CITIZEN' && Object.prototype.hasOwnProperty.call(ROLE_PERMISSIONS, role));
 }

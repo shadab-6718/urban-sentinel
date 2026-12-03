@@ -18,10 +18,15 @@ interface OfficialStat {
   percentageChange?: number | null;
   publicationYear: number;
   districtName: string;
+  jurisdictionLevel?: string | null;
   categoryName: string;
   reportedCount: number;
   chargeSheetedCount?: number | null;
   convictionRate?: number | null;
+  chargesheetingRate?: number | null;
+  crimeRatePerLakh?: number | null;
+  populationLakhs?: number | null;
+  originalDataset?: string | null;
   sourceUrl?: string | null;
   importedAt: string;
   isOfficial: boolean;
@@ -45,10 +50,17 @@ export function OfficialStatistics() {
   const [sourceName, setSourceName] = useState('');
   const [csvContent, setCsvContent] = useState('');
   const [importMessage, setImportMessage] = useState<string | null>(null);
+  const [geoLevelFilter, setGeoLevelFilter] = useState('ALL');
+  const [yearFilter, setYearFilter] = useState('ALL');
 
   const { data: stats, isLoading, isError } = useQuery({
-    queryKey: ['official-statistics'],
-    queryFn: async () => (await api.get('/statistics')).data.data as OfficialStat[],
+    queryKey: ['official-statistics', geoLevelFilter, yearFilter],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (geoLevelFilter !== 'ALL') params.set('geographyLevel', geoLevelFilter);
+      if (yearFilter !== 'ALL') params.set('year', yearFilter);
+      return (await api.get(`/statistics?${params.toString()}`)).data.data as OfficialStat[];
+    },
   });
 
   const { data: histComp } = useQuery({
@@ -332,16 +344,49 @@ export function OfficialStatistics() {
         </section>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter by Geography Level"
+            value={geoLevelFilter}
+            onChange={(e) => setGeoLevelFilter(e.target.value)}
+            className="h-9 px-3 rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-label-md"
+          >
+            <option value="ALL">All Geography Levels (State &amp; City)</option>
+            <option value="STATE">Telangana State Aggregates</option>
+            <option value="CITY">Hyderabad Metropolitan City</option>
+            <option value="DISTRICT">District Level</option>
+          </select>
+          <select
+            aria-label="Filter by Year"
+            value={yearFilter}
+            onChange={(e) => setYearFilter(e.target.value)}
+            className="h-9 px-3 rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-label-md"
+          >
+            <option value="ALL">All Years</option>
+            <option value="2024">2024</option>
+            <option value="2023">2023</option>
+            <option value="2022">2022</option>
+            <option value="2021">2021</option>
+            <option value="2020">2020</option>
+          </select>
+        </div>
+        <span className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">
+          {(stats ?? []).length} official aggregate records
+        </span>
+      </div>
+
       <div className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-light-border dark:border-dark-border font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase">
               <th className="py-2.5 px-4">Source Attribution</th>
-              <th className="py-2.5 px-4">Period</th>
-              <th className="py-2.5 px-4">Jurisdiction</th>
+              <th className="py-2.5 px-4">Year</th>
+              <th className="py-2.5 px-4">Jurisdiction (Level)</th>
               <th className="py-2.5 px-4">Category</th>
-              <th className="py-2.5 px-4">Reported</th>
-              <th className="py-2.5 px-4">Change %</th>
+              <th className="py-2.5 px-4 text-right">Reported</th>
+              <th className="py-2.5 px-4 text-right">Rate / Lakh</th>
+              <th className="py-2.5 px-4 text-right">Chargesheet %</th>
               <th className="py-2.5 px-4">Classification</th>
               <th className="py-2.5 px-4">Imported (IST)</th>
             </tr>
@@ -349,17 +394,17 @@ export function OfficialStatistics() {
           <tbody className="divide-y divide-light-border dark:divide-dark-border text-body-sm">
             {isLoading ? (
               <tr>
-                <td colSpan={8} className="py-8 text-center text-light-muted dark:text-dark-muted">Loading...</td>
+                <td colSpan={9} className="py-8 text-center text-light-muted dark:text-dark-muted">Loading...</td>
               </tr>
             ) : isError ? (
               <tr>
-                <td colSpan={8} role="alert" className="py-8 text-center text-critical-text">
+                <td colSpan={9} role="alert" className="py-8 text-center text-critical-text">
                   Statistics could not be loaded. Check the API connection and retry.
                 </td>
               </tr>
             ) : (stats ?? []).length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-8 text-center text-light-muted dark:text-dark-muted">
+                <td colSpan={9} className="py-8 text-center text-light-muted dark:text-dark-muted">
                   No source-attributed official statistics are available.
                 </td>
               </tr>
@@ -368,21 +413,27 @@ export function OfficialStatistics() {
                 <tr key={s.id}>
                   <td className="py-2.5 px-4 font-label">
                     <div>{s.sourceName}</div>
-                    {s.originalAttribution && (
+                    {(s.originalDataset || s.originalAttribution) && (
                       <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">
-                        By {s.originalAttribution} {s.sourceDate ? `· ${s.sourceDate}` : ''}
+                        {s.originalDataset ? `File: ${s.originalDataset}` : `By ${s.originalAttribution}`}
                       </div>
                     )}
                   </td>
                   <td className="py-2.5 px-4 font-mono">{s.reportingPeriod || s.publicationYear}</td>
-                  <td className="py-2.5 px-4">{s.districtName}</td>
-                  <td className="py-2.5 px-4">{s.categoryName}</td>
-                  <td className="py-2.5 px-4 font-mono">{s.reportedCount > 0 ? s.reportedCount.toLocaleString('en-IN') : 'Rate Only'}</td>
-                  <td className="py-2.5 px-4 font-mono text-high-text">
-                    {s.percentageChange != null ? `+${s.percentageChange}%` : '—'}
+                  <td className="py-2.5 px-4">
+                    <span>{s.districtName}</span>
+                    {s.jurisdictionLevel && (
+                      <span className="ml-1.5 px-1.5 py-0.5 rounded-sm bg-light-surface-secondary dark:bg-dark-surface-secondary font-mono text-mono-sm">
+                        {s.jurisdictionLevel}
+                      </span>
+                    )}
                   </td>
+                  <td className="py-2.5 px-4">{s.categoryName}</td>
+                  <td className="py-2.5 px-4 text-right font-mono">{s.reportedCount > 0 ? s.reportedCount.toLocaleString('en-IN') : 'Rate Only'}</td>
+                  <td className="py-2.5 px-4 text-right font-mono">{s.crimeRatePerLakh != null ? s.crimeRatePerLakh : '—'}</td>
+                  <td className="py-2.5 px-4 text-right font-mono">{s.chargesheetingRate != null ? `${s.chargesheetingRate}%` : s.convictionRate != null ? `${s.convictionRate}%` : '—'}</td>
                   <td className="py-2.5 px-4 font-mono text-mono-sm">
-                    {s.verificationState || 'OFFICIAL_REFERENCE'}
+                    {s.dataClassification || s.verificationState || 'OFFICIAL_AGGREGATE'}
                   </td>
                   <td className="py-2.5 px-4 font-mono text-mono-sm">{formatISTDateTime(s.importedAt)}</td>
                 </tr>

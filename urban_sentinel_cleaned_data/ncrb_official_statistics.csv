@@ -1,217 +1,274 @@
-district,category,year,reported_count,charge_sheeted,conviction_rate,source_url
-Andhra Pradesh,Overall Crime,2020,6683,,,
-Andhra Pradesh,Overall Crime,2021,7215,,,
-Andhra Pradesh,Overall Crime,2022,7104,,,
-Arunachal Pradesh,Overall Crime,2020,414,,,
-Arunachal Pradesh,Overall Crime,2021,492,,,
-Arunachal Pradesh,Overall Crime,2022,440,,,
-Assam,Overall Crime,2020,25629,,,
-Assam,Overall Crime,2021,26933,,,
-Assam,Overall Crime,2022,14314,,,
-Bihar,Overall Crime,2020,51116,,,
-Bihar,Overall Crime,2021,43780,,,
-Bihar,Overall Crime,2022,49610,,,
-Chhattisgarh,Overall Crime,2020,8033,,,
-Chhattisgarh,Overall Crime,2021,8458,,,
-Chhattisgarh,Overall Crime,2022,8848,,,
-Goa,Overall Crime,2020,316,,,
-Goa,Overall Crime,2021,345,,,
-Goa,Overall Crime,2022,396,,,
-Gujarat,Overall Crime,2020,8337,,,
-Gujarat,Overall Crime,2021,8327,,,
-Gujarat,Overall Crime,2022,9015,,,
-Haryana,Overall Crime,2020,12128,,,
-Haryana,Overall Crime,2021,12828,,,
-Haryana,Overall Crime,2022,13447,,,
-Himachal Pradesh,Overall Crime,2020,1817,,,
-Himachal Pradesh,Overall Crime,2021,1762,,,
-Himachal Pradesh,Overall Crime,2022,1858,,,
-Jharkhand,Overall Crime,2020,14185,,,
-Jharkhand,Overall Crime,2021,13496,,,
-Jharkhand,Overall Crime,2022,13323,,,
-Karnataka,Overall Crime,2020,14616,,,
-Karnataka,Overall Crime,2021,15277,,,
-Karnataka,Overall Crime,2022,17091,,,
-Kerala,Overall Crime,2020,10255,,,
-Kerala,Overall Crime,2021,8465,,,
-Kerala,Overall Crime,2022,9462,,,
-Madhya Pradesh,Overall Crime,2020,23287,,,
-Madhya Pradesh,Overall Crime,2021,26038,,,
-Madhya Pradesh,Overall Crime,2022,27118,,,
-Maharashtra,Overall Crime,2020,39162,,,
-Maharashtra,Overall Crime,2021,43755,,,
-Maharashtra,Overall Crime,2022,45358,,,
-Manipur,Overall Crime,2020,506,,,
-Manipur,Overall Crime,2021,545,,,
-Manipur,Overall Crime,2022,631,,,
-Meghalaya,Overall Crime,2020,530,,,
-Meghalaya,Overall Crime,2021,580,,,
-Meghalaya,Overall Crime,2022,571,,,
-Mizoram,Overall Crime,2020,161,,,
-Mizoram,Overall Crime,2021,186,,,
-Mizoram,Overall Crime,2022,187,,,
-Nagaland,Overall Crime,2020,123,,,
-Nagaland,Overall Crime,2021,158,,,
-Nagaland,Overall Crime,2022,121,,,
-Odisha,Overall Crime,2020,17273,,,
-Odisha,Overall Crime,2021,22244,,,
-Odisha,Overall Crime,2022,43566,,,
-Punjab,Overall Crime,2020,6051,,,
-Punjab,Overall Crime,2021,6322,,,
-Punjab,Overall Crime,2022,6230,,,
-Rajasthan,Overall Crime,2020,20377,,,
-Rajasthan,Overall Crime,2021,23104,,,
-Rajasthan,Overall Crime,2022,24183,,,
-Sikkim,Overall Crime,2020,125,,,
-Sikkim,Overall Crime,2021,109,,,
-Sikkim,Overall Crime,2022,149,,,
-Tamil Nadu,Overall Crime,2020,10995,,,
-Tamil Nadu,Overall Crime,2021,12386,,,
-Tamil Nadu,Overall Crime,2022,12325,,,
-Telangana,Overall Crime,2020,8188,,,
-Telangana,Overall Crime,2021,9844,,,
-Telangana,Overall Crime,2022,9673,,,
-Tripura,Overall Crime,2020,1557,,,
-Tripura,Overall Crime,2021,1637,,,
-Tripura,Overall Crime,2022,1327,,,
-Uttar Pradesh,Overall Crime,2020,51983,,,
-Uttar Pradesh,Overall Crime,2021,52502,,,
-Uttar Pradesh,Overall Crime,2022,52579,,,
-Uttarakhand,Overall Crime,2020,2613,,,
-Uttarakhand,Overall Crime,2021,3162,,,
-Uttarakhand,Overall Crime,2022,3923,,,
-West Bengal,Overall Crime,2020,50029,,,
-West Bengal,Overall Crime,2021,47904,,,
-West Bengal,Overall Crime,2022,46241,,,
-A&N Islands,Overall Crime,2020,63,,,
-A&N Islands,Overall Crime,2021,88,,,
-A&N Islands,Overall Crime,2022,99,,,
-Chandigarh,Overall Crime,2020,332,,,
-Chandigarh,Overall Crime,2021,362,,,
-Chandigarh,Overall Crime,2022,344,,,
-D&N Haveli and Daman & Diu,Overall Crime,2020,77,,,
-D&N Haveli and Daman & Diu,Overall Crime,2021,109,,,
-D&N Haveli and Daman & Diu,Overall Crime,2022,146,,,
-Delhi,Overall Crime,2020,9997,,,
-Delhi,Overall Crime,2021,11793,,,
-Delhi,Overall Crime,2022,11477,,,
-Jammu & Kashmir,Overall Crime,2020,2821,,,
-Jammu & Kashmir,Overall Crime,2021,3072,,,
-Jammu & Kashmir,Overall Crime,2022,2715,,,
-Ladakh,Overall Crime,2020,6,,,
-Ladakh,Overall Crime,2021,23,,,
-Ladakh,Overall Crime,2022,33,,,
-Lakshadweep,Overall Crime,2020,5,,,
-Lakshadweep,Overall Crime,2021,5,,,
-Lakshadweep,Overall Crime,2022,5,,,
-Puducherry,Overall Crime,2020,216,,,
-Puducherry,Overall Crime,2021,191,,,
-Puducherry,Overall Crime,2022,199,,,
-Andhra Pradesh,Murder,2020,853,,,
-Andhra Pradesh,Murder,2021,956,,,
-Andhra Pradesh,Murder,2022,925,,,
-Arunachal Pradesh,Murder,2020,45,,,
-Arunachal Pradesh,Murder,2021,49,,,
-Arunachal Pradesh,Murder,2022,56,,,
-Assam,Murder,2020,1131,,,
-Assam,Murder,2021,1192,,,
-Assam,Murder,2022,1072,,,
-Bihar,Murder,2020,3150,,,
-Bihar,Murder,2021,2799,,,
-Bihar,Murder,2022,2930,,,
-Chhattisgarh,Murder,2020,972,,,
-Chhattisgarh,Murder,2021,1007,,,
-Chhattisgarh,Murder,2022,1013,,,
-Goa,Murder,2020,34,,,
-Goa,Murder,2021,26,,,
-Goa,Murder,2022,44,,,
-Gujarat,Murder,2020,982,,,
-Gujarat,Murder,2021,1010,,,
-Gujarat,Murder,2022,959,,,
-Haryana,Murder,2020,1143,,,
-Haryana,Murder,2021,1112,,,
-Haryana,Murder,2022,1020,,,
-Himachal Pradesh,Murder,2020,91,,,
-Himachal Pradesh,Murder,2021,86,,,
-Himachal Pradesh,Murder,2022,85,,,
-Jharkhand,Murder,2020,1592,,,
-Jharkhand,Murder,2021,1573,,,
-Jharkhand,Murder,2022,1550,,,
-Karnataka,Murder,2020,1331,,,
-Karnataka,Murder,2021,1357,,,
-Karnataka,Murder,2022,1404,,,
-Kerala,Murder,2020,306,,,
-Kerala,Murder,2021,337,,,
-Kerala,Murder,2022,334,,,
-Madhya Pradesh,Murder,2020,2101,,,
-Madhya Pradesh,Murder,2021,2034,,,
-Madhya Pradesh,Murder,2022,1978,,,
-Maharashtra,Murder,2020,2163,,,
-Maharashtra,Murder,2021,2330,,,
-Maharashtra,Murder,2022,2295,,,
-Manipur,Murder,2020,46,,,
-Manipur,Murder,2021,46,,,
-Manipur,Murder,2022,47,,,
-Meghalaya,Murder,2020,79,,,
-Meghalaya,Murder,2021,80,,,
-Meghalaya,Murder,2022,72,,,
-Mizoram,Murder,2020,28,,,
-Mizoram,Murder,2021,24,,,
-Mizoram,Murder,2022,31,,,
-Nagaland,Murder,2020,25,,,
-Nagaland,Murder,2021,27,,,
-Nagaland,Murder,2022,21,,,
-Odisha,Murder,2020,1470,,,
-Odisha,Murder,2021,1394,,,
-Odisha,Murder,2022,1379,,,
-Punjab,Murder,2020,757,,,
-Punjab,Murder,2021,723,,,
-Punjab,Murder,2022,670,,,
-Rajasthan,Murder,2020,1719,,,
-Rajasthan,Murder,2021,1786,,,
-Rajasthan,Murder,2022,1834,,,
-Sikkim,Murder,2020,11,,,
-Sikkim,Murder,2021,14,,,
-Sikkim,Murder,2022,9,,,
-Tamil Nadu,Murder,2020,1661,,,
-Tamil Nadu,Murder,2021,1686,,,
-Tamil Nadu,Murder,2022,1690,,,
-Telangana,Murder,2020,802,,,
-Telangana,Murder,2021,1026,,,
-Telangana,Murder,2022,937,,,
-Tripura,Murder,2020,114,,,
-Tripura,Murder,2021,122,,,
-Tripura,Murder,2022,109,,,
-Uttar Pradesh,Murder,2020,3779,,,
-Uttar Pradesh,Murder,2021,3717,,,
-Uttar Pradesh,Murder,2022,3491,,,
-Uttarakhand,Murder,2020,160,,,
-Uttarakhand,Murder,2021,208,,,
-Uttarakhand,Murder,2022,187,,,
-West Bengal,Murder,2020,1948,,,
-West Bengal,Murder,2021,1884,,,
-West Bengal,Murder,2022,1696,,,
-A&N Islands,Murder,2020,5,,,
-A&N Islands,Murder,2021,16,,,
-A&N Islands,Murder,2022,7,,,
-Chandigarh,Murder,2020,22,,,
-Chandigarh,Murder,2021,17,,,
-Chandigarh,Murder,2022,18,,,
-D&N Haveli and Daman & Diu,Murder,2020,13,,,
-D&N Haveli and Daman & Diu,Murder,2021,14,,,
-D&N Haveli and Daman & Diu,Murder,2022,16,,,
-Delhi,Murder,2020,472,,,
-Delhi,Murder,2021,459,,,
-Delhi,Murder,2022,509,,,
-Jammu & Kashmir,Murder,2020,149,,,
-Jammu & Kashmir,Murder,2021,136,,,
-Jammu & Kashmir,Murder,2022,99,,,
-Ladakh,Murder,2020,0,,,
-Ladakh,Murder,2021,5,,,
-Ladakh,Murder,2022,5,,,
-Lakshadweep,Murder,2020,0,,,
-Lakshadweep,Murder,2021,1,,,
-Lakshadweep,Murder,2022,0,,,
-Puducherry,Murder,2020,39,,,
-Puducherry,Murder,2021,19,,,
-Puducherry,Murder,2022,30,,,
+district,category,year,reported_count,charge_sheeted,conviction_rate,chargesheeting_rate,crime_rate_per_lakh,population_lakhs,geography_level,state_code,original_dataset,source_url,notes
+Andhra Pradesh,Violent Crimes,2020,6683,,,,,,STATE,AP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Andhra Pradesh,Violent Crimes,2021,7215,,,,,,STATE,AP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Andhra Pradesh,Violent Crimes,2022,7104,,,84.2,13.4,530.3,STATE,AP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Arunachal Pradesh,Violent Crimes,2020,414,,,,,,STATE,AR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Arunachal Pradesh,Violent Crimes,2021,492,,,,,,STATE,AR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Arunachal Pradesh,Violent Crimes,2022,440,,,64.4,28.4,15.5,STATE,AR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Assam,Violent Crimes,2020,25629,,,,,,STATE,AS,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Assam,Violent Crimes,2021,26933,,,,,,STATE,AS,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Assam,Violent Crimes,2022,14314,,,34.7,40.3,354.9,STATE,AS,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Bihar,Violent Crimes,2020,51116,,,,,,STATE,BR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Bihar,Violent Crimes,2021,43780,,,,,,STATE,BR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Bihar,Violent Crimes,2022,49610,,,81.8,39.5,1255.3,STATE,BR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chhattisgarh,Violent Crimes,2020,8033,,,,,,STATE,CG,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chhattisgarh,Violent Crimes,2021,8458,,,,,,STATE,CG,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chhattisgarh,Violent Crimes,2022,8848,,,73.3,29.5,299.5,STATE,CG,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Goa,Violent Crimes,2020,316,,,,,,STATE,GA,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Goa,Violent Crimes,2021,345,,,,,,STATE,GA,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Goa,Violent Crimes,2022,396,,,78.6,25.2,15.7,STATE,GA,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Gujarat,Violent Crimes,2020,8337,,,,,,STATE,GJ,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Gujarat,Violent Crimes,2021,8327,,,,,,STATE,GJ,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Gujarat,Violent Crimes,2022,9015,,,86.6,12.7,709.3,STATE,GJ,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Haryana,Violent Crimes,2020,12128,,,,,,STATE,HR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Haryana,Violent Crimes,2021,12828,,,,,,STATE,HR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Haryana,Violent Crimes,2022,13447,,,55.7,44.9,299.7,STATE,HR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Himachal Pradesh,Violent Crimes,2020,1817,,,,,,STATE,HP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Himachal Pradesh,Violent Crimes,2021,1762,,,,,,STATE,HP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Himachal Pradesh,Violent Crimes,2022,1858,,,72.9,25.0,74.4,STATE,HP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jharkhand,Violent Crimes,2020,14185,,,,,,STATE,JH,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jharkhand,Violent Crimes,2021,13496,,,,,,STATE,JH,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jharkhand,Violent Crimes,2022,13323,,,77.1,34.0,391.4,STATE,JH,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Karnataka,Violent Crimes,2020,14616,,,,,,STATE,KA,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Karnataka,Violent Crimes,2021,15277,,,,,,STATE,KA,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Karnataka,Violent Crimes,2022,17091,,,74.7,25.4,674.1,STATE,KA,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Kerala,Violent Crimes,2020,10255,,,,,,STATE,KL,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Kerala,Violent Crimes,2021,8465,,,,,,STATE,KL,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Kerala,Violent Crimes,2022,9462,,,93.8,26.5,356.8,STATE,KL,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Madhya Pradesh,Violent Crimes,2020,23287,,,,,,STATE,MP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Madhya Pradesh,Violent Crimes,2021,26038,,,,,,STATE,MP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Madhya Pradesh,Violent Crimes,2022,27118,,,69.9,31.6,858.9,STATE,MP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Maharashtra,Violent Crimes,2020,39162,,,,,,STATE,MH,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Maharashtra,Violent Crimes,2021,43755,,,,,,STATE,MH,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Maharashtra,Violent Crimes,2022,45358,,,71.7,36.1,1257.4,STATE,MH,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Manipur,Violent Crimes,2020,506,,,,,,STATE,MN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Manipur,Violent Crimes,2021,545,,,,,,STATE,MN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Manipur,Violent Crimes,2022,631,,,23.6,19.7,32.0,STATE,MN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Meghalaya,Violent Crimes,2020,530,,,,,,STATE,ML,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Meghalaya,Violent Crimes,2021,580,,,,,,STATE,ML,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Meghalaya,Violent Crimes,2022,571,,,38.5,17.2,33.3,STATE,ML,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Mizoram,Violent Crimes,2020,161,,,,,,STATE,MZ,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Mizoram,Violent Crimes,2021,186,,,,,,STATE,MZ,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Mizoram,Violent Crimes,2022,187,,,80.1,15.2,12.3,STATE,MZ,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Nagaland,Violent Crimes,2020,123,,,,,,STATE,NL,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Nagaland,Violent Crimes,2021,158,,,,,,STATE,NL,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Nagaland,Violent Crimes,2022,121,,,69.7,5.5,22.2,STATE,NL,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Odisha,Violent Crimes,2020,17273,,,,,,STATE,OD,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Odisha,Violent Crimes,2021,22244,,,,,,STATE,OD,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Odisha,Violent Crimes,2022,43566,,,81.3,94.5,460.8,STATE,OD,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Punjab,Violent Crimes,2020,6051,,,,,,STATE,PB,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Punjab,Violent Crimes,2021,6322,,,,,,STATE,PB,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Punjab,Violent Crimes,2022,6230,,,73.4,20.4,306.0,STATE,PB,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Rajasthan,Violent Crimes,2020,20377,,,,,,STATE,RJ,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Rajasthan,Violent Crimes,2021,23104,,,,,,STATE,RJ,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Rajasthan,Violent Crimes,2022,24183,,,51.3,30.1,804.4,STATE,RJ,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Sikkim,Violent Crimes,2020,125,,,,,,STATE,SK,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Sikkim,Violent Crimes,2021,109,,,,,,STATE,SK,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Sikkim,Violent Crimes,2022,149,,,51.6,21.8,6.8,STATE,SK,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tamil Nadu,Violent Crimes,2020,10995,,,,,,STATE,TN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tamil Nadu,Violent Crimes,2021,12386,,,,,,STATE,TN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tamil Nadu,Violent Crimes,2022,12325,,,89.5,16.1,767.1,STATE,TN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Telangana,Violent Crimes,2020,8188,,,,,,STATE,TS,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Telangana,Violent Crimes,2021,9844,,,,,,STATE,TS,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Telangana,Violent Crimes,2022,9673,,,75.3,25.5,379.5,STATE,TS,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tripura,Violent Crimes,2020,1557,,,,,,STATE,TR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tripura,Violent Crimes,2021,1637,,,,,,STATE,TR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tripura,Violent Crimes,2022,1327,,,77.6,32.2,41.2,STATE,TR,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttar Pradesh,Violent Crimes,2020,51983,,,,,,STATE,UP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttar Pradesh,Violent Crimes,2021,52502,,,,,,STATE,UP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttar Pradesh,Violent Crimes,2022,52579,,,74.0,22.5,2340.9,STATE,UP,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttarakhand,Violent Crimes,2020,2613,,,,,,STATE,UK,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttarakhand,Violent Crimes,2021,3162,,,,,,STATE,UK,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttarakhand,Violent Crimes,2022,3923,,,62.3,33.9,115.6,STATE,UK,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+West Bengal,Violent Crimes,2020,50029,,,,,,STATE,WB,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+West Bengal,Violent Crimes,2021,47904,,,,,,STATE,WB,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+West Bengal,Violent Crimes,2022,46241,,,91.8,46.8,987.6,STATE,WB,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+A&N Islands,Violent Crimes,2020,63,,,,,,STATE,AN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+A&N Islands,Violent Crimes,2021,88,,,,,,STATE,AN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+A&N Islands,Violent Crimes,2022,99,,,83.5,24.6,4.0,STATE,AN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chandigarh,Violent Crimes,2020,332,,,,,,STATE,CH,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chandigarh,Violent Crimes,2021,362,,,,,,STATE,CH,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chandigarh,Violent Crimes,2022,344,,,58.1,28.1,12.2,STATE,CH,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+D&N Haveli and Daman & Diu,Violent Crimes,2020,77,,,,,,STATE,DN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+D&N Haveli and Daman & Diu,Violent Crimes,2021,109,,,,,,STATE,DN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+D&N Haveli and Daman & Diu,Violent Crimes,2022,146,,,67.6,12.2,12.0,STATE,DN,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Delhi,Violent Crimes,2020,9997,,,,,,STATE,DL,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Delhi,Violent Crimes,2021,11793,,,,,,STATE,DL,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Delhi,Violent Crimes,2022,11477,,,54.3,54.4,211.0,STATE,DL,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jammu & Kashmir,Violent Crimes,2020,2821,,,,,,STATE,JK,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jammu & Kashmir,Violent Crimes,2021,3072,,,,,,STATE,JK,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jammu & Kashmir,Violent Crimes,2022,2715,,,64.7,20.1,135.4,STATE,JK,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Ladakh,Violent Crimes,2020,6,,,,,,STATE,LA,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Ladakh,Violent Crimes,2021,23,,,,,,STATE,LA,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Ladakh,Violent Crimes,2022,33,,,75.9,11.0,3.0,STATE,LA,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Lakshadweep,Violent Crimes,2020,5,,,,,,STATE,LD,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Lakshadweep,Violent Crimes,2021,5,,,,,,STATE,LD,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Lakshadweep,Violent Crimes,2022,5,,,100.0,7.2,0.7,STATE,LD,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Puducherry,Violent Crimes,2020,216,,,,,,STATE,PY,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Puducherry,Violent Crimes,2021,191,,,,,,STATE,PY,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Puducherry,Violent Crimes,2022,199,,,89.0,12.3,16.2,STATE,PY,table_011.csv,,NCRB State/UT Violent Crimes (2020-2022); 2022 rate & chargesheeting rate preserved.
+Andhra Pradesh,Murder,2020,853,,,,,,STATE,AP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Andhra Pradesh,Murder,2021,956,,,,,,STATE,AP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Andhra Pradesh,Murder,2022,925,,,93.1,1.7,530.3,STATE,AP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Arunachal Pradesh,Murder,2020,45,,,,,,STATE,AR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Arunachal Pradesh,Murder,2021,49,,,,,,STATE,AR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Arunachal Pradesh,Murder,2022,56,,,75.3,3.6,15.5,STATE,AR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Assam,Murder,2020,1131,,,,,,STATE,AS,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Assam,Murder,2021,1192,,,,,,STATE,AS,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Assam,Murder,2022,1072,,,37.1,3.0,354.9,STATE,AS,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Bihar,Murder,2020,3150,,,,,,STATE,BR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Bihar,Murder,2021,2799,,,,,,STATE,BR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Bihar,Murder,2022,2930,,,92.1,2.3,1255.3,STATE,BR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chhattisgarh,Murder,2020,972,,,,,,STATE,CG,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chhattisgarh,Murder,2021,1007,,,,,,STATE,CG,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chhattisgarh,Murder,2022,1013,,,93.0,3.4,299.5,STATE,CG,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Goa,Murder,2020,34,,,,,,STATE,GA,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Goa,Murder,2021,26,,,,,,STATE,GA,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Goa,Murder,2022,44,,,88.6,2.8,15.7,STATE,GA,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Gujarat,Murder,2020,982,,,,,,STATE,GJ,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Gujarat,Murder,2021,1010,,,,,,STATE,GJ,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Gujarat,Murder,2022,959,,,91.8,1.4,709.3,STATE,GJ,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Haryana,Murder,2020,1143,,,,,,STATE,HR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Haryana,Murder,2021,1112,,,,,,STATE,HR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Haryana,Murder,2022,1020,,,74.0,3.4,299.7,STATE,HR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Himachal Pradesh,Murder,2020,91,,,,,,STATE,HP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Himachal Pradesh,Murder,2021,86,,,,,,STATE,HP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Himachal Pradesh,Murder,2022,85,,,90.3,1.1,74.4,STATE,HP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jharkhand,Murder,2020,1592,,,,,,STATE,JH,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jharkhand,Murder,2021,1573,,,,,,STATE,JH,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jharkhand,Murder,2022,1550,,,81.5,4.0,391.4,STATE,JH,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Karnataka,Murder,2020,1331,,,,,,STATE,KA,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Karnataka,Murder,2021,1357,,,,,,STATE,KA,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Karnataka,Murder,2022,1404,,,90.2,2.1,674.1,STATE,KA,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Kerala,Murder,2020,306,,,,,,STATE,KL,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Kerala,Murder,2021,337,,,,,,STATE,KL,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Kerala,Murder,2022,334,,,96.1,0.9,356.8,STATE,KL,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Madhya Pradesh,Murder,2020,2101,,,,,,STATE,MP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Madhya Pradesh,Murder,2021,2034,,,,,,STATE,MP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Madhya Pradesh,Murder,2022,1978,,,94.7,2.3,858.9,STATE,MP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Maharashtra,Murder,2020,2163,,,,,,STATE,MH,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Maharashtra,Murder,2021,2330,,,,,,STATE,MH,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Maharashtra,Murder,2022,2295,,,92.5,1.8,1257.4,STATE,MH,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Manipur,Murder,2020,46,,,,,,STATE,MN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Manipur,Murder,2021,46,,,,,,STATE,MN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Manipur,Murder,2022,47,,,37.5,1.5,32.0,STATE,MN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Meghalaya,Murder,2020,79,,,,,,STATE,ML,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Meghalaya,Murder,2021,80,,,,,,STATE,ML,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Meghalaya,Murder,2022,72,,,37.3,2.2,33.3,STATE,ML,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Mizoram,Murder,2020,28,,,,,,STATE,MZ,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Mizoram,Murder,2021,24,,,,,,STATE,MZ,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Mizoram,Murder,2022,31,,,95.7,2.5,12.3,STATE,MZ,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Nagaland,Murder,2020,25,,,,,,STATE,NL,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Nagaland,Murder,2021,27,,,,,,STATE,NL,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Nagaland,Murder,2022,21,,,62.1,0.9,22.2,STATE,NL,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Odisha,Murder,2020,1470,,,,,,STATE,OD,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Odisha,Murder,2021,1394,,,,,,STATE,OD,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Odisha,Murder,2022,1379,,,77.0,3.0,460.8,STATE,OD,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Punjab,Murder,2020,757,,,,,,STATE,PB,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Punjab,Murder,2021,723,,,,,,STATE,PB,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Punjab,Murder,2022,670,,,83.7,2.2,306.0,STATE,PB,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Rajasthan,Murder,2020,1719,,,,,,STATE,RJ,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Rajasthan,Murder,2021,1786,,,,,,STATE,RJ,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Rajasthan,Murder,2022,1834,,,57.5,2.3,804.4,STATE,RJ,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Sikkim,Murder,2020,11,,,,,,STATE,SK,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Sikkim,Murder,2021,14,,,,,,STATE,SK,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Sikkim,Murder,2022,9,,,100.0,1.3,6.8,STATE,SK,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tamil Nadu,Murder,2020,1661,,,,,,STATE,TN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tamil Nadu,Murder,2021,1686,,,,,,STATE,TN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tamil Nadu,Murder,2022,1690,,,96.9,2.2,767.1,STATE,TN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Telangana,Murder,2020,802,,,,,,STATE,TS,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Telangana,Murder,2021,1026,,,,,,STATE,TS,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Telangana,Murder,2022,937,,,92.2,2.5,379.5,STATE,TS,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tripura,Murder,2020,114,,,,,,STATE,TR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tripura,Murder,2021,122,,,,,,STATE,TR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Tripura,Murder,2022,109,,,72.3,2.6,41.2,STATE,TR,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttar Pradesh,Murder,2020,3779,,,,,,STATE,UP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttar Pradesh,Murder,2021,3717,,,,,,STATE,UP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttar Pradesh,Murder,2022,3491,,,83.0,1.5,2340.9,STATE,UP,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttarakhand,Murder,2020,160,,,,,,STATE,UK,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttarakhand,Murder,2021,208,,,,,,STATE,UK,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Uttarakhand,Murder,2022,187,,,78.6,1.6,115.6,STATE,UK,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+West Bengal,Murder,2020,1948,,,,,,STATE,WB,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+West Bengal,Murder,2021,1884,,,,,,STATE,WB,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+West Bengal,Murder,2022,1696,,,82.9,1.7,987.6,STATE,WB,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+A&N Islands,Murder,2020,5,,,,,,STATE,AN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+A&N Islands,Murder,2021,16,,,,,,STATE,AN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+A&N Islands,Murder,2022,7,,,87.5,1.7,4.0,STATE,AN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chandigarh,Murder,2020,22,,,,,,STATE,CH,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chandigarh,Murder,2021,17,,,,,,STATE,CH,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Chandigarh,Murder,2022,18,,,78.6,1.5,12.2,STATE,CH,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+D&N Haveli and Daman & Diu,Murder,2020,13,,,,,,STATE,DN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+D&N Haveli and Daman & Diu,Murder,2021,14,,,,,,STATE,DN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+D&N Haveli and Daman & Diu,Murder,2022,16,,,88.9,1.3,12.0,STATE,DN,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Delhi,Murder,2020,472,,,,,,STATE,DL,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Delhi,Murder,2021,459,,,,,,STATE,DL,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Delhi,Murder,2022,509,,,95.1,2.4,211.0,STATE,DL,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jammu & Kashmir,Murder,2020,149,,,,,,STATE,JK,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jammu & Kashmir,Murder,2021,136,,,,,,STATE,JK,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Jammu & Kashmir,Murder,2022,99,,,82.4,0.7,135.4,STATE,JK,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Ladakh,Murder,2020,0,,,,,,STATE,LA,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Ladakh,Murder,2021,5,,,,,,STATE,LA,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Ladakh,Murder,2022,5,,,80.0,1.7,3.0,STATE,LA,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Lakshadweep,Murder,2020,0,,,,,,STATE,LD,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Lakshadweep,Murder,2021,1,,,,,,STATE,LD,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Lakshadweep,Murder,2022,0,,,,0.0,0.7,STATE,LD,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Puducherry,Murder,2020,39,,,,,,STATE,PY,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Puducherry,Murder,2021,19,,,,,,STATE,PY,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Puducherry,Murder,2022,30,,,96.2,1.9,16.2,STATE,PY,table_014.csv,,NCRB State/UT Murder Cases (2020-2022); 2022 rate & chargesheeting rate preserved.
+Ahmedabad,Cognizable Crimes (IPC + BNS),2022,22872,,,,,,CITY,GJ,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Ahmedabad,Cognizable Crimes (IPC + BNS),2023,29238,,,,,,CITY,GJ,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Ahmedabad,Cognizable Crimes (IPC + BNS),2024,22806,,,85.1,359.0,63.5,CITY,GJ,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=12926, BNS=9880, Total=22806."
+Bengaluru,Cognizable Crimes (IPC + BNS),2022,28666,,,,,,CITY,KA,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Bengaluru,Cognizable Crimes (IPC + BNS),2023,41637,,,,,,CITY,KA,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Bengaluru,Cognizable Crimes (IPC + BNS),2024,34715,,,63.4,408.5,85.0,CITY,KA,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=20300, BNS=14415, Total=34715."
+Chennai,Cognizable Crimes (IPC + BNS),2022,15086,,,,,,CITY,TN,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Chennai,Cognizable Crimes (IPC + BNS),2023,15698,,,,,,CITY,TN,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Chennai,Cognizable Crimes (IPC + BNS),2024,15765,,,71.6,181.3,87.0,CITY,TN,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=9867, BNS=5898, Total=15765."
+Coimbatore,Cognizable Crimes (IPC + BNS),2022,4542,,,,,,CITY,TN,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Coimbatore,Cognizable Crimes (IPC + BNS),2023,4697,,,,,,CITY,TN,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Coimbatore,Cognizable Crimes (IPC + BNS),2024,4844,,,74.0,225.2,21.5,CITY,TN,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=2781, BNS=2063, Total=4844."
+Delhi City,Cognizable Crimes (IPC + BNS),2022,298988,,,,,,CITY,DL,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Delhi City,Cognizable Crimes (IPC + BNS),2023,323549,,,,,,CITY,DL,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Delhi City,Cognizable Crimes (IPC + BNS),2024,275402,,,31.9,1688.0,163.1,CITY,DL,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=136669, BNS=138733, Total=275402."
+Ghaziabad,Cognizable Crimes (IPC + BNS),2022,9860,,,,,,CITY,UP,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Ghaziabad,Cognizable Crimes (IPC + BNS),2023,9227,,,,,,CITY,UP,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Ghaziabad,Cognizable Crimes (IPC + BNS),2024,8963,,,52.3,379.9,23.6,CITY,UP,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=4856, BNS=4107, Total=8963."
+Hyderabad,Cognizable Crimes (IPC + BNS),2022,20668,,,,,,CITY,TS,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Hyderabad,Cognizable Crimes (IPC + BNS),2023,21774,,,,,,CITY,TS,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Hyderabad,Cognizable Crimes (IPC + BNS),2024,27031,,,56.9,348.8,77.5,CITY,TS,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=16114, BNS=10917, Total=27031."
+Indore,Cognizable Crimes (IPC + BNS),2022,16636,,,,,,CITY,MP,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Indore,Cognizable Crimes (IPC + BNS),2023,18126,,,,,,CITY,MP,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Indore,Cognizable Crimes (IPC + BNS),2024,12169,,,63.4,561.6,21.7,CITY,MP,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=7059, BNS=5110, Total=12169."
+Jaipur,Cognizable Crimes (IPC + BNS),2022,28171,,,,,,CITY,RJ,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Jaipur,Cognizable Crimes (IPC + BNS),2023,29971,,,,,,CITY,RJ,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Jaipur,Cognizable Crimes (IPC + BNS),2024,27743,,,37.4,902.8,30.7,CITY,RJ,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=17771, BNS=9972, Total=27743."
+Kanpur,Cognizable Crimes (IPC + BNS),2022,11721,,,,,,CITY,UP,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Kanpur,Cognizable Crimes (IPC + BNS),2023,10652,,,,,,CITY,UP,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Kanpur,Cognizable Crimes (IPC + BNS),2024,12350,,,77.3,422.9,29.2,CITY,UP,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=6183, BNS=6167, Total=12350."
+Kochi,Cognizable Crimes (IPC + BNS),2022,13273,,,,,,CITY,KL,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Kochi,Cognizable Crimes (IPC + BNS),2023,24729,,,,,,CITY,KL,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Kochi,Cognizable Crimes (IPC + BNS),2024,10043,,,92.9,474.2,21.2,CITY,KL,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=6343, BNS=3700, Total=10043."
+Kolkata,Cognizable Crimes (IPC + BNS),2022,11038,,,,,,CITY,WB,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Kolkata,Cognizable Crimes (IPC + BNS),2023,10943,,,,,,CITY,WB,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Kolkata,Cognizable Crimes (IPC + BNS),2024,11864,,,95.3,84.1,141.1,CITY,WB,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=6138, BNS=5726, Total=11864."
+Kozhikode,Cognizable Crimes (IPC + BNS),2022,8074,,,,,,CITY,KL,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Kozhikode,Cognizable Crimes (IPC + BNS),2023,10605,,,,,,CITY,KL,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Kozhikode,Cognizable Crimes (IPC + BNS),2024,10310,,,93.5,507.6,20.3,CITY,KL,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=5683, BNS=4627, Total=10310."
+Lucknow,Cognizable Crimes (IPC + BNS),2022,15115,,,,,,CITY,UP,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Lucknow,Cognizable Crimes (IPC + BNS),2023,16023,,,,,,CITY,UP,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Lucknow,Cognizable Crimes (IPC + BNS),2024,14467,,,69.3,498.7,29.0,CITY,UP,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=10318, BNS=4149, Total=14467."
+Mumbai,Cognizable Crimes (IPC + BNS),2022,69289,,,,,,CITY,MH,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Mumbai,Cognizable Crimes (IPC + BNS),2023,44873,,,,,,CITY,MH,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Mumbai,Cognizable Crimes (IPC + BNS),2024,51428,,,74.7,279.3,184.1,CITY,MH,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=29792, BNS=21636, Total=51428."
+Nagpur,Cognizable Crimes (IPC + BNS),2022,12889,,,,,,CITY,MH,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Nagpur,Cognizable Crimes (IPC + BNS),2023,17297,,,,,,CITY,MH,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Nagpur,Cognizable Crimes (IPC + BNS),2024,15787,,,69.8,632.0,25.0,CITY,MH,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=9291, BNS=6496, Total=15787."
+Patna,Cognizable Crimes (IPC + BNS),2022,12522,,,,,,CITY,BR,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Patna,Cognizable Crimes (IPC + BNS),2023,14317,,,,,,CITY,BR,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Patna,Cognizable Crimes (IPC + BNS),2024,12468,,,69.9,609.1,20.5,CITY,BR,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=8139, BNS=4329, Total=12468."
+Pune,Cognizable Crimes (IPC + BNS),2022,11074,,,,,,CITY,MH,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Pune,Cognizable Crimes (IPC + BNS),2023,12542,,,,,,CITY,MH,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Pune,Cognizable Crimes (IPC + BNS),2024,13708,,,76.7,271.4,50.5,CITY,MH,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=7628, BNS=6080, Total=13708."
+Surat,Cognizable Crimes (IPC + BNS),2022,9872,,,,,,CITY,GJ,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2022).
+Surat,Cognizable Crimes (IPC + BNS),2023,11453,,,,,,CITY,GJ,table_011.txt,,NCRB Metropolitan Cities Cognizable Crimes (2023).
+Surat,Cognizable Crimes (IPC + BNS),2024,11233,,,87.7,245.0,45.8,CITY,GJ,table_011.txt,,"NCRB Metropolitan Cities Cognizable Crimes (2024): IPC=5771, BNS=5462, Total=11233."

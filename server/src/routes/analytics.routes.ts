@@ -188,6 +188,108 @@ router.get('/crime-growth', asyncHandler(async (req, res) => {
   return sendSuccess(res, byCategory.sort((a, b) => b.growthPct - a.growthPct));
 }));
 
+router.get('/media-intelligence', asyncHandler(async (req, res) => {
+  const district = typeof req.query.district === 'string' ? req.query.district.trim() : '';
+  if (!dataStore.prisma) {
+    return sendSuccess(res, {
+      dataClassification: 'UNVERIFIED_MEDIA_REPORTS',
+      totalArticles: 0,
+      totalEventClusters: 0,
+      monthlySeries: [],
+      byCategory: [],
+      byDistrict: [],
+      byPublisher: [],
+      byGeoScope: [],
+    });
+  }
+
+  const districtFilter = district && district !== 'ALL' ? district : undefined;
+  const newsWhere = {
+    stateCode: 'TS',
+    ...(districtFilter
+      ? {
+        OR: [
+          { districtId: districtFilter },
+          { districtLabel: { equals: districtFilter, mode: 'insensitive' as const } },
+          { district: { is: { name: { equals: districtFilter, mode: 'insensitive' as const } } } },
+        ],
+      }
+      : {}),
+  };
+  const clusterWhere = {
+    stateCode: 'TS',
+    ...(districtFilter
+      ? {
+        OR: [
+          { districtId: districtFilter },
+          { districtLabel: { equals: districtFilter, mode: 'insensitive' as const } },
+          { district: { is: { name: { equals: districtFilter, mode: 'insensitive' as const } } } },
+        ],
+      }
+      : {}),
+  };
+
+  const [articles, clusterCount] = await Promise.all([
+    dataStore.prisma.newsArticle.findMany({
+      where: newsWhere,
+      select: {
+        publishedAt: true,
+        sourceName: true,
+        geoScope: true,
+        categoryLabel: true,
+        category: { select: { name: true } },
+        districtLabel: true,
+        district: { select: { name: true } },
+      },
+    }),
+    dataStore.prisma.crimeEventCluster.count({ where: clusterWhere }),
+  ]);
+
+  const monthMap = new Map<string, number>();
+  const categoryMap = new Map<string, number>();
+  const districtMap = new Map<string, number>();
+  const publisherMap = new Map<string, number>();
+  const geoScopeMap = new Map<string, number>();
+
+  for (const a of articles) {
+    const monthKey = a.publishedAt.toISOString().slice(0, 7);
+    monthMap.set(monthKey, (monthMap.get(monthKey) ?? 0) + 1);
+
+    const cat = a.category?.name ?? a.categoryLabel ?? 'Uncategorized';
+    categoryMap.set(cat, (categoryMap.get(cat) ?? 0) + 1);
+
+    const dist = a.district?.name ?? (a.geoScope === 'HYDERABAD_METRO' ? 'Cyberabad Metro' : 'Telangana (District Unresolved)');
+    districtMap.set(dist, (districtMap.get(dist) ?? 0) + 1);
+
+    publisherMap.set(a.sourceName, (publisherMap.get(a.sourceName) ?? 0) + 1);
+
+    const scope = a.geoScope ?? 'TELANGANA_UNRESOLVED';
+    geoScopeMap.set(scope, (geoScopeMap.get(scope) ?? 0) + 1);
+  }
+
+  return sendSuccess(res, {
+    dataClassification: 'UNVERIFIED_MEDIA_REPORTS',
+    disclaimer: 'Aggregated from published Telangana crime news reports (UNVERIFIED_REPORT). Not police-verified incident counts.',
+    totalArticles: articles.length,
+    totalEventClusters: clusterCount,
+    monthlySeries: Array.from(monthMap.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([month, count]) => ({ month, count })),
+    byCategory: Array.from(categoryMap.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count),
+    byDistrict: Array.from(districtMap.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count),
+    byPublisher: Array.from(publisherMap.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count),
+    byGeoScope: Array.from(geoScopeMap.entries())
+      .map(([scope, count]) => ({ scope, count }))
+      .sort((a, b) => b.count - a.count),
+  });
+}));
+
 router.get('/narcotics-trends', (_req, res) => {
   return sendSuccess(res, {
     sourceUrl: 'https://www.newkerala.com/news/a/crime-rate-telangana-up-715-pc-narcotics-cases-886.htm',

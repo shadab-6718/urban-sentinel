@@ -106,6 +106,7 @@ export function UserManagement() {
           <option value="INTELLIGENCE_ANALYST">INTELLIGENCE_ANALYST</option>
           <option value="VERIFICATION_OFFICER">VERIFICATION_OFFICER</option>
           <option value="READ_ONLY_VIEWER">READ_ONLY_VIEWER</option>
+          <option value="CITIZEN">CITIZEN</option>
         </select>
       </div>
 
@@ -199,8 +200,13 @@ export function UserManagement() {
                       <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted">{u.email}</div>
                     </td>
                     <td className="px-gutter-lg py-2.5">
-                      {hasPerm('users:manage') ? (
+                      {u.role === 'CITIZEN' ? (
+                        <span className="inline-block px-2 py-0.5 rounded-sm bg-info/15 border border-info/30 text-info-text font-mono text-mono-sm">
+                          CITIZEN
+                        </span>
+                      ) : hasPerm('users:manage') ? (
                         <select
+                          aria-label={`Role for ${u.fullName}`}
                           value={u.role}
                           onChange={(e) => changeRole.mutate({ id: u.id, role: e.target.value })}
                           className="px-2 py-1 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border font-mono text-mono-sm"

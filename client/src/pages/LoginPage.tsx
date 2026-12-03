@@ -128,6 +128,13 @@ export function LoginPage() {
             </div>
           </div>
         )}
+
+        <div className="mt-5 pt-4 border-t border-light-border dark:border-dark-border flex items-center justify-between text-body-sm text-light-muted dark:text-dark-muted">
+          <span>Member of the public?</span>
+          <a href="/citizen/login" className="font-label text-light-primary dark:text-info-text hover:underline">
+            Go to Citizen Safety Portal
+          </a>
+        </div>
       </div>
     </div>
   );

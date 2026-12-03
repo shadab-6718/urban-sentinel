@@ -43,15 +43,16 @@ describe('cleaned dataset import preparation', () => {
     const batch = await prepareCleanedDatasetBatch(dataDirectory);
     const datasetsByName = new Map(batch.datasets.map((dataset) => [dataset.fileName, dataset]));
 
-    expect(datasetsByName.get('ncrb_official_statistics.csv')?.rowCount).toBe(216);
+    expect(datasetsByName.get('ncrb_official_statistics.csv')?.rowCount).toBe(273);
     expect(datasetsByName.get('crime_news_records.csv')?.rowCount).toBe(7944);
     expect(datasetsByName.get('crime_distinct_events.csv')?.rowCount).toBe(6041);
-    expect(datasetsByName.get('data_source_manifest.csv')?.rowCount).toBe(4);
-    expect(batch.summary.OFFICIAL_STATISTICS.VALIDATED).toBe(6);
-    expect(batch.summary.OFFICIAL_STATISTICS.OUT_OF_SCOPE).toBe(210);
-    expect(batch.summary.NEWS_ARTICLES.VALIDATED + batch.summary.NEWS_ARTICLES.REJECTED).toBe(458);
-    expect(batch.summary.NEWS_EVENT_CLUSTERS.VALIDATED + batch.summary.NEWS_EVENT_CLUSTERS.REJECTED).toBe(385);
-    expect(batch.summary.MANIFEST.METADATA_ONLY).toBe(4);
+    expect(datasetsByName.get('data_source_manifest.csv')?.rowCount).toBe(5);
+    expect(batch.summary.OFFICIAL_STATISTICS.VALIDATED).toBe(9);
+    expect(batch.summary.OFFICIAL_STATISTICS.OUT_OF_SCOPE).toBe(264);
+    expect(batch.summary.NEWS_ARTICLES.VALIDATED).toBe(638);
+    expect(batch.summary.NEWS_ARTICLES.REJECTED).toBe(57);
+    expect(batch.summary.NEWS_EVENT_CLUSTERS.VALIDATED).toBe(604);
+    expect(batch.summary.MANIFEST.METADATA_ONLY).toBe(5);
     expect(batch.datasets.find((dataset) => dataset.fileName === 'ncrb_official_statistics.csv')?.transformations)
       .toContain('table_014.csv:');
     expect(batch.batchSha256).toMatch(/^[a-f0-9]{64}$/);

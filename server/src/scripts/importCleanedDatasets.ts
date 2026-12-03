@@ -6,6 +6,7 @@ import {
   prepareCleanedDatasetBatch,
 } from '../integrations/cleanedDatasetImport';
 import { assertDevelopmentDatabaseUrl } from '../integrations/developmentDatabaseGuard';
+import { ensureReferenceData } from '../repositories/telanganaReference';
 
 dotenv.config({ path: path.resolve(__dirname, '..', '..', '.env') });
 
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
   assertDevelopmentDatabaseUrl(process.env.DATABASE_URL);
   const prisma = new PrismaClient();
   try {
+    await ensureReferenceData(prisma);
     const result = await persistCleanedDatasetBatch(prisma, batch);
     console.log(JSON.stringify(result, null, 2));
   } finally {

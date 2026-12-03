@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, RefreshCw, Search } from 'lucide-react';
 import { api } from '../lib/api';
@@ -52,21 +52,45 @@ export function NewsIntelligence({ selectedDistrict }: { selectedDistrict: strin
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [district, setDistrict] = useState(selectedDistrict);
+  const [category, setCategory] = useState('ALL');
+  const [geoScope, setGeoScope] = useState('ALL');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [articlePage, setArticlePage] = useState(1);
   const [eventPage, setEventPage] = useState(1);
+
+  useEffect(() => {
+    setDistrict(selectedDistrict);
+    setArticlePage(1);
+    setEventPage(1);
+  }, [selectedDistrict]);
+
+  const { data: metaOptions } = useQuery({
+    queryKey: ['incident-options'],
+    queryFn: async () => (await api.get('/incidents/meta/options')).data.data as {
+      districts?: Array<{ id: string; name: string }>;
+      categories?: Array<{ id: string; name: string }>;
+    },
+  });
+  const districtOptions = Array.isArray(metaOptions?.districts) ? metaOptions.districts : [];
+  const categoryOptions = Array.isArray(metaOptions?.categories) ? metaOptions.categories : [];
 
   const {
     data: articles,
     isLoading,
     isError: articlesError,
   } = useQuery({
-    queryKey: ['news', search, district, articlePage],
+    queryKey: ['news', search, district, category, geoScope, articlePage],
     queryFn: async () => {
-      const response = (await api.get(
-        `/news?search=${encodeURIComponent(search)}&district=${encodeURIComponent(district)}&page=${articlePage}&limit=50`
-      )).data;
+      const params = new URLSearchParams({
+        search,
+        district,
+        category,
+        geoScope,
+        page: String(articlePage),
+        limit: '50',
+      });
+      const response = (await api.get(`/news?${params.toString()}`)).data;
       return {
         items: response.data as NewsArticle[],
         page: response.meta.page as number,
@@ -176,10 +200,42 @@ export function NewsIntelligence({ selectedDistrict }: { selectedDistrict: strin
           className="h-9 px-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-label-md"
         >
           <option value="ALL">All Telangana</option>
-          <option value="Hyderabad">Hyderabad</option>
-          <option value="Rangareddy">Rangareddy</option>
-          <option value="Warangal">Warangal</option>
-          <option value="Karimnagar">Karimnagar</option>
+          {districtOptions.map((d) => (
+            <option key={d.id} value={d.name}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter News Category"
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            setArticlePage(1);
+          }}
+          className="h-9 px-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-label-md"
+        >
+          <option value="ALL">All Categories</option>
+          {categoryOptions.map((c) => (
+            <option key={c.id} value={c.name}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter News Scope"
+          value={geoScope}
+          onChange={(e) => {
+            setGeoScope(e.target.value);
+            setArticlePage(1);
+          }}
+          className="h-9 px-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border text-label-md"
+        >
+          <option value="ALL">All Geographic Scopes</option>
+          <option value="HYDERABAD_DISTRICT">Hyderabad District</option>
+          <option value="HYDERABAD_METRO">Hyderabad Metro</option>
+          <option value="TELANGANA_DISTRICT">Other Telangana Districts</option>
+          <option value="TELANGANA_UNRESOLVED">Telangana Unresolved</option>
         </select>
       </div>
 

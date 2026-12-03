@@ -17,12 +17,26 @@ router.use(authenticate);
 
 router.get('/', requirePermission('statistics:read'), asyncHandler(async (req, res) => {
   const district = req.query.district as string | undefined;
+  const geographyLevel = typeof req.query.geographyLevel === 'string' ? req.query.geographyLevel.trim().toUpperCase() : '';
+  const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
   const requestedYear = req.query.year ? Number(req.query.year) : null;
   const year = requestedYear !== null && Number.isInteger(requestedYear) ? requestedYear : null;
   if (dataStore.prisma) {
     const records = await dataStore.prisma.officialStatistic.findMany({
       where: {
         ...(year ? { publicationYear: year } : {}),
+        ...(geographyLevel && geographyLevel !== 'ALL' && ['STATE', 'DISTRICT', 'CITY'].includes(geographyLevel)
+          ? { geographyLevel: geographyLevel as 'STATE' | 'DISTRICT' | 'CITY' }
+          : {}),
+        ...(category && category !== 'ALL'
+          ? {
+            OR: [
+              { categoryId: category },
+              { categoryLabel: { equals: category, mode: 'insensitive' } },
+              { category: { is: { name: { equals: category, mode: 'insensitive' } } } },
+            ],
+          }
+          : {}),
         ...(district && district !== 'ALL'
           ? {
             OR: [
@@ -35,10 +49,10 @@ router.get('/', requirePermission('statistics:read'), asyncHandler(async (req, r
           : {}),
       },
       include: officialStatisticLabels,
-      orderBy: { publicationYear: 'desc' },
+      orderBy: [{ publicationYear: 'desc' }, { jurisdictionLabel: 'asc' }],
     });
     return sendSuccess(res, records.map(toOfficialStatisticRecord), {
-      provenanceNotice: 'Source-attributed official reference statistics are kept strictly separate from synthetic demonstration incidents.',
+      provenanceNotice: 'Source-attributed official reference statistics (NCRB State & Metropolitan City aggregates) kept strictly separate from incidents and unverified media reports.',
     });
   }
   const stats = dataStore.getState().officialStatistics.filter((s) => {
@@ -92,7 +106,69 @@ router.get('/sources', requirePermission('statistics:read'), asyncHandler(async 
   return sendSuccess(res, sources);
 }));
 
-router.get('/reconciliation', requirePermission('statistics:read'), (_req, res) => {
+router.get('/reconciliation', requirePermission('statistics:read'), asyncHandler(async (_req, res) => {
+  if (dataStore.prisma) {
+    const [districts, incidents, newsArticles, citizenReportsCount] = await Promise.all([
+      dataStore.prisma.district.findMany({ orderBy: { name: 'asc' } }),
+      dataStore.prisma.incident.findMany({
+        where: { isDemo: false },
+        select: { districtId: true, verificationStatus: true },
+      }),
+      dataStore.prisma.newsArticle.findMany({
+        where: { stateCode: 'TS' },
+        select: { districtId: true, isCorroborated: true },
+      }),
+      dataStore.prisma.citizenReport.count(),
+    ]);
+
+    const totalIncidents = incidents.length;
+    const verifiedTotal = incidents.filter((i) => i.verificationStatus === 'VERIFIED').length;
+    const corroboratedTotal = newsArticles.filter((n) => n.isCorroborated).length;
+    const pendingTotal = incidents.filter(
+      (i) => i.verificationStatus === 'PENDING' || i.verificationStatus === 'UNDER_REVIEW'
+    ).length;
+    const disputedTotal = incidents.filter(
+      (i) => i.verificationStatus === 'FLAGGED' || i.verificationStatus === 'REJECTED'
+    ).length;
+
+    const districtRows = districts
+      .map((d) => {
+        const distIncidents = incidents.filter((i) => i.districtId === d.id);
+        const verified = distIncidents.filter((i) => i.verificationStatus === 'VERIFIED').length;
+        const openSource = newsArticles.filter((n) => n.districtId === d.id).length;
+        const pendingOrDisputed = distIncidents.filter((i) => i.verificationStatus !== 'VERIFIED').length;
+        const total = distIncidents.length;
+        const reconciliationPct = total > 0 ? Number(((verified / total) * 100).toFixed(1)) : 0;
+        return {
+          districtId: d.id,
+          districtName: d.name,
+          verified,
+          openSource,
+          pendingOrDisputed,
+          total,
+          reconciliationPct,
+        };
+      })
+      .filter((d) => d.total > 0 || d.openSource > 0)
+      .sort((a, b) => (b.total + b.openSource) - (a.total + a.openSource));
+
+    return sendSuccess(res, {
+      dataSource: 'DATABASE',
+      summary: {
+        totalIncidents,
+        verifiedTotal,
+        verifiedPct: totalIncidents > 0 ? Number(((verifiedTotal / totalIncidents) * 100).toFixed(1)) : 0,
+        corroboratedTotal,
+        openSourceTotal: newsArticles.length,
+        citizenReportsTotal: citizenReportsCount,
+        pendingTotal,
+        disputedTotal,
+        varianceTotal: pendingTotal + disputedTotal,
+      },
+      districts: districtRows,
+    });
+  }
+
   const state = dataStore.getState();
   const totalIncidents = state.incidents.length;
   const verifiedTotal = state.incidents.filter((i) => i.verificationStatus === 'VERIFIED').length;
@@ -126,18 +202,21 @@ router.get('/reconciliation', requirePermission('statistics:read'), (_req, res) 
     .sort((a, b) => b.total - a.total);
 
   return sendSuccess(res, {
+    dataSource: 'DEMO_DATA',
     summary: {
       totalIncidents,
       verifiedTotal,
       verifiedPct: totalIncidents > 0 ? Number(((verifiedTotal / totalIncidents) * 100).toFixed(1)) : 0,
       corroboratedTotal,
+      openSourceTotal: state.newsArticles.length,
+      citizenReportsTotal: 0,
       pendingTotal,
       disputedTotal,
       varianceTotal: pendingTotal + disputedTotal,
     },
     districts,
   });
-});
+}));
 
 router.get('/historical-comparison', requirePermission('statistics:read'), (_req, res) => {
   return sendSuccess(res, {

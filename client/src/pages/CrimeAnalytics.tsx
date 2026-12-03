@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Bar, Line } from 'react-chartjs-2';
 import '../lib/chartSetup';
@@ -7,10 +7,35 @@ import { api } from '../lib/api';
 export function CrimeAnalytics({ selectedDistrict }: { selectedDistrict: string }) {
   const [district, setDistrict] = useState(selectedDistrict);
 
+  useEffect(() => {
+    setDistrict(selectedDistrict);
+  }, [selectedDistrict]);
+
+  const { data: metaOptions } = useQuery({
+    queryKey: ['incident-options'],
+    queryFn: async () => (await api.get('/incidents/meta/options')).data.data as {
+      districts: Array<{ id: string; name: string }>;
+    },
+  });
+
   const { data: monthly } = useQuery({
     queryKey: ['analytics', 'monthly', district],
     queryFn: async () =>
       (await api.get(`/analytics/crime-trends?district=${encodeURIComponent(district)}&granularity=monthly`)).data.data,
+  });
+
+  const { data: mediaAnalytics } = useQuery({
+    queryKey: ['analytics', 'media-intelligence', district],
+    queryFn: async () =>
+      (await api.get(`/analytics/media-intelligence?district=${encodeURIComponent(district)}`)).data.data as {
+        totalArticles: number;
+        totalEventClusters: number;
+        disclaimer: string;
+        monthlySeries: Array<{ month: string; count: number }>;
+        byCategory: Array<{ name: string; count: number }>;
+        byDistrict: Array<{ name: string; count: number }>;
+        byPublisher: Array<{ name: string; count: number }>;
+      },
   });
 
   const { data: timeAnalysis } = useQuery({
@@ -60,11 +85,11 @@ export function CrimeAnalytics({ selectedDistrict }: { selectedDistrict: string 
           className="h-9 px-3 rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-md"
         >
           <option value="ALL">All Telangana</option>
-          <option value="Hyderabad">Hyderabad</option>
-          <option value="Rangareddy">Rangareddy</option>
-          <option value="Medchal-Malkajgiri">Medchal-Malkajgiri</option>
-          <option value="Warangal">Warangal</option>
-          <option value="Karimnagar">Karimnagar</option>
+          {(metaOptions?.districts ?? []).map((d) => (
+            <option key={d.id} value={d.name}>
+              {d.name}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -165,6 +190,90 @@ export function CrimeAnalytics({ selectedDistrict }: { selectedDistrict: string 
           </div>
         </div>
       </div>
+
+      {/* Telangana Media & Event Cluster Intelligence (DB-Backed, Unverified Media) */}
+      {mediaAnalytics && (
+        <section className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-border dark:border-dark-border">
+            <div>
+              <h2 className="font-headline text-headline-md">
+                Telangana Crime Media Intelligence ({mediaAnalytics.totalArticles} Articles · {mediaAnalytics.totalEventClusters} Event Clusters)
+              </h2>
+              <p className="font-body text-body-sm text-light-muted dark:text-dark-muted">
+                {mediaAnalytics.disclaimer}
+              </p>
+            </div>
+            <span className="px-2 py-0.5 rounded-sm bg-moderate/15 text-moderate font-mono text-mono-sm">
+              UNVERIFIED MEDIA REPORTS
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+            <div>
+              <h3 className="font-headline text-headline-sm mb-3">Media Publication Volume by Month</h3>
+              <div className="h-56">
+                <Bar
+                  data={{
+                    labels: mediaAnalytics.monthlySeries.map((m) => m.month),
+                    datasets: [
+                      {
+                        label: 'Published Reports',
+                        data: mediaAnalytics.monthlySeries.map((m) => m.count),
+                        backgroundColor: '#38BDF8',
+                      },
+                    ],
+                  }}
+                  options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-headline text-headline-sm mb-3">Top Media Crime Categories</h3>
+              <div className="h-56">
+                <Bar
+                  data={{
+                    labels: mediaAnalytics.byCategory.slice(0, 10).map((c) => c.name),
+                    datasets: [
+                      {
+                        label: 'Articles',
+                        data: mediaAnalytics.byCategory.slice(0, 10).map((c) => c.count),
+                        backgroundColor: '#3B82F6',
+                      },
+                    ],
+                  }}
+                  options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg pt-2">
+            <div>
+              <h3 className="font-headline text-headline-sm mb-2">Resolved District Media Breakdown</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {mediaAnalytics.byDistrict.slice(0, 9).map((d) => (
+                  <div key={d.name} className="p-2.5 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border flex items-center justify-between text-body-sm">
+                    <span className="truncate">{d.name}</span>
+                    <span className="font-mono font-semibold ml-2">{d.count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h3 className="font-headline text-headline-sm mb-2">Publisher Coverage</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {mediaAnalytics.byPublisher.slice(0, 9).map((p) => (
+                  <div key={p.name} className="p-2.5 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border flex items-center justify-between text-body-sm">
+                    <span className="truncate">{p.name}</span>
+                    <span className="font-mono font-semibold ml-2">{p.count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Published Historical Narcotics Crime Trends (2023-24 vs 2025-26) */}
       {narcoticsTrends && (

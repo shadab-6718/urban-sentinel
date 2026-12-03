@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Search, X } from 'lucide-react';
 import { api } from '../lib/api';
@@ -37,6 +37,11 @@ export function IncidentManagement({ selectedDistrict }: { selectedDistrict: str
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<IncidentItem | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+
+  useEffect(() => {
+    setDistrict(selectedDistrict);
+    setPage(1);
+  }, [selectedDistrict]);
 
   const [form, setForm] = useState({
     title: '',

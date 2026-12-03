@@ -239,4 +239,70 @@ router.get('/area-summary', asyncHandler(async (req, res) => {
   return sendSuccess(res, areas);
 }));
 
+router.get('/media-districts', asyncHandler(async (req, res) => {
+  const district = typeof req.query.district === 'string' ? req.query.district.trim() : '';
+  if (!dataStore.prisma) {
+    return sendSuccess(res, { type: 'FeatureCollection', features: [] });
+  }
+  const [districts, resolvedNews] = await Promise.all([
+    dataStore.prisma.district.findMany({
+      where: district && district !== 'ALL'
+        ? { OR: [{ id: district }, { name: { equals: district, mode: 'insensitive' } }] }
+        : {},
+      orderBy: { name: 'asc' },
+    }),
+    dataStore.prisma.newsArticle.findMany({
+      where: {
+        stateCode: 'TS',
+        districtId: { not: null },
+        ...(district && district !== 'ALL'
+          ? {
+            OR: [
+              { districtId: district },
+              { district: { is: { name: { equals: district, mode: 'insensitive' } } } },
+            ],
+          }
+          : {}),
+      },
+      select: {
+        districtId: true,
+        categoryLabel: true,
+        category: { select: { name: true } },
+      },
+    }),
+  ]);
+  const counts = new Map<string, { total: number; topCats: Map<string, number> }>();
+  for (const item of resolvedNews) {
+    if (!item.districtId) continue;
+    const cur = counts.get(item.districtId) ?? { total: 0, topCats: new Map<string, number>() };
+    cur.total += 1;
+    const cat = item.category?.name ?? item.categoryLabel ?? 'Other';
+    cur.topCats.set(cat, (cur.topCats.get(cat) ?? 0) + 1);
+    counts.set(item.districtId, cur);
+  }
+  const features = districts
+    .filter((d) => counts.has(d.id))
+    .map((d) => {
+      const agg = counts.get(d.id)!;
+      const topCategories = Array.from(agg.topCats.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([name, c]) => `${name} (${c})`)
+        .join(', ');
+      return {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [d.centerLng, d.centerLat] },
+        properties: {
+          id: `media-dist-${d.id}`,
+          districtId: d.id,
+          districtName: d.name,
+          articleCount: agg.total,
+          topCategories,
+          recordClass: 'UNVERIFIED_MEDIA_DISTRICT_CENTROID',
+        },
+      };
+    });
+  return sendSuccess(res, { type: 'FeatureCollection', features });
+}));
+
 export default router;

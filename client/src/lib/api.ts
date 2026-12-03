@@ -26,3 +26,27 @@ api.interceptors.response.use(
     return Promise.reject(err);
   }
 );
+
+export function formatApiError(err: unknown, fallback: string): string {
+  const apiErr = (err as {
+    response?: {
+      data?: {
+        error?: {
+          message?: string;
+          details?: Record<string, unknown>;
+        };
+      };
+    };
+  })?.response?.data?.error;
+
+  const detailMessages = apiErr?.details
+    ? Object.values(apiErr.details)
+        .flatMap((value) => (Array.isArray(value) ? value : [value]))
+        .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+    : [];
+
+  if (detailMessages.length > 0) {
+    return detailMessages.join(' · ');
+  }
+  return apiErr?.message || fallback;
+}

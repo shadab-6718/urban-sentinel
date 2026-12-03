@@ -80,6 +80,13 @@ export function OverviewDashboard({
   });
 
   const kpis = overview?.kpis;
+  const mediaSummary = overview?.mediaSummary as {
+    telanganaNewsCount?: number;
+    hyderabadNewsCount?: number;
+    eventClustersCount?: number;
+    pendingCitizenReports?: number;
+    officialStatsCount?: number;
+  } | undefined;
   const features: GeoIncidentFeature[] = geoCollection?.features ?? [];
   const dailySeries: Array<{ date: string; count: number }> = trends?.dailySeries ?? [];
   const topCategories: Array<{ categoryName: string; count: number }> = (catDist ?? []).slice(0, 5);
@@ -201,6 +208,31 @@ export function OverviewDashboard({
           </div>
         </article>
       </section>
+
+      {mediaSummary && (
+        <section aria-label="Imported Intelligence & Citizen Queue" className="grid grid-cols-2 md:grid-cols-5 gap-gutter-md">
+          <Link to="/news" className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md hover:border-light-primary">
+            <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase">Telangana News (Unverified)</div>
+            <div className="font-data text-headline-md mt-0.5 tabular-nums">{mediaSummary.telanganaNewsCount ?? 0}</div>
+          </Link>
+          <Link to="/news" className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md hover:border-light-primary">
+            <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase">Hyderabad News</div>
+            <div className="font-data text-headline-md mt-0.5 tabular-nums text-info-text">{mediaSummary.hyderabadNewsCount ?? 0}</div>
+          </Link>
+          <Link to="/news" className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md hover:border-light-primary">
+            <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase">Event Clusters (TS)</div>
+            <div className="font-data text-headline-md mt-0.5 tabular-nums">{mediaSummary.eventClustersCount ?? 0}</div>
+          </Link>
+          <Link to="/citizen-reports" className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md hover:border-light-primary">
+            <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase">Citizen Reports Queue</div>
+            <div className="font-data text-headline-md mt-0.5 tabular-nums text-moderate">{mediaSummary.pendingCitizenReports ?? 0}</div>
+          </Link>
+          <Link to="/statistics" className="rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md hover:border-light-primary">
+            <div className="font-mono text-mono-sm text-light-muted dark:text-dark-muted uppercase">NCRB Official Rows</div>
+            <div className="font-data text-headline-md mt-0.5 tabular-nums text-verified-text">{mediaSummary.officialStatsCount ?? 0}</div>
+          </Link>
+        </section>
+      )}
 
       {/* Primary Intelligence Grid: Left Map + Right Early Warnings */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">

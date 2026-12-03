@@ -16,6 +16,13 @@ export interface DashboardOverviewResponse {
       hotspotZones: number;
       topHotspotNames: string[];
     };
+    mediaSummary?: {
+      telanganaNewsCount?: number;
+      hyderabadNewsCount?: number;
+      eventClustersCount?: number;
+      pendingCitizenReports?: number;
+      officialStatsCount?: number;
+    };
     weatherContext?: unknown;
   };
   meta?: {

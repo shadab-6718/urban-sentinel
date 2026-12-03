@@ -37,7 +37,7 @@ router.get('/overview', asyncHandler(async (req, res) => {
     const cutoff = new Date(now.getTime() - Math.max(1, days) * 86_400_000).toISOString();
     const comparisonCutoff = new Date(now.getTime() - Math.max(1, days) * 2 * 86_400_000).toISOString();
     const districtFilter = district && district !== 'ALL' ? district : undefined;
-    const [filtered, trendIncidents, newsCount, warningRows] = await Promise.all([
+    const [filtered, trendIncidents, newsCount, warningRows, tsNewsTotal, hyderabadNewsTotal, tsClusterTotal, pendingCitizenReports, officialStatsCount] = await Promise.all([
       findDatabaseIncidents(dataStore.prisma, {
         district: districtFilter,
         category: categoryId && categoryId !== 'ALL' ? categoryId : undefined,
@@ -63,6 +63,41 @@ router.get('/overview', asyncHandler(async (req, res) => {
         include: { district: { select: { name: true } } },
         orderBy: { riskScore: 'desc' },
       }),
+      dataStore.prisma.newsArticle.count({
+        where: {
+          stateCode: 'TS',
+          ...(districtFilter
+            ? {
+              OR: [
+                { districtId: districtFilter },
+                { districtLabel: { equals: districtFilter, mode: 'insensitive' } },
+                { district: { is: { name: { equals: districtFilter, mode: 'insensitive' } } } },
+              ],
+            }
+            : {}),
+        },
+      }),
+      dataStore.prisma.newsArticle.count({
+        where: { stateCode: 'TS', district: { name: 'Hyderabad' } },
+      }),
+      dataStore.prisma.crimeEventCluster.count({
+        where: {
+          stateCode: 'TS',
+          ...(districtFilter
+            ? {
+              OR: [
+                { districtId: districtFilter },
+                { districtLabel: { equals: districtFilter, mode: 'insensitive' } },
+                { district: { is: { name: { equals: districtFilter, mode: 'insensitive' } } } },
+              ],
+            }
+            : {}),
+        },
+      }),
+      dataStore.prisma.citizenReport.count({
+        where: { status: { in: ['SUBMITTED', 'UNDER_REVIEW'] } },
+      }),
+      dataStore.prisma.officialStatistic.count(),
     ]);
     const intelligenceConfig = await loadDatabaseIntelligenceConfig(
       dataStore.prisma,
@@ -94,6 +129,13 @@ router.get('/overview', asyncHandler(async (req, res) => {
         highWarnings: activeWarnings.filter((warning) => warning.riskLevel === 'HIGH').length,
         hotspotZones: hotspots.length,
         topHotspotNames: hotspots.slice(0, 2).map((hotspot) => hotspot.locality),
+      },
+      mediaSummary: {
+        telanganaNewsCount: tsNewsTotal,
+        hyderabadNewsCount: hyderabadNewsTotal,
+        eventClustersCount: tsClusterTotal,
+        pendingCitizenReports,
+        officialStatsCount,
       },
       weatherContext: weather,
     }, { datasetLabel: 'DATABASE' });

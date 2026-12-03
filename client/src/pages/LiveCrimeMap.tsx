@@ -2,36 +2,46 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Layers, X } from 'lucide-react';
 import { api } from '../lib/api';
-import { GeoIncidentFeature, RiskZoneOverlay, TelanganaMap } from '../components/TelanganaMap';
+import { GeoIncidentFeature, MediaDistrictFeature, RiskZoneOverlay, TelanganaMap } from '../components/TelanganaMap';
 import { formatISTDateTime, severityBadgeClass, statusBadgeClass } from '../lib/formatters';
 
-const DISTRICT_CENTERS: Record<string, { center: [number, number]; zoom: number }> = {
-  Hyderabad: { center: [17.42, 78.44], zoom: 12 },
-  Rangareddy: { center: [17.34, 78.43], zoom: 11 },
-  'Medchal-Malkajgiri': { center: [17.47, 78.48], zoom: 11 },
-  Warangal: { center: [17.9689, 79.5941], zoom: 12 },
-  Karimnagar: { center: [18.4386, 79.1288], zoom: 12 },
-  Nizamabad: { center: [18.6725, 78.0941], zoom: 12 },
-  Khammam: { center: [17.2473, 80.1514], zoom: 12 },
-  ALL: { center: [17.85, 79.05], zoom: 7 },
-};
+interface DistrictOption {
+  id: string;
+  name: string;
+  centerLat: number;
+  centerLng: number;
+}
 
 export function LiveCrimeMap({ selectedDistrict }: { selectedDistrict: string }) {
-  const [district, setDistrict] = useState(selectedDistrict || 'Hyderabad');
+  const [district, setDistrict] = useState(selectedDistrict || 'ALL');
   const [severity, setSeverity] = useState('ALL');
   const [status, setStatus] = useState('ALL');
   const [showRiskZones, setShowRiskZones] = useState(true);
   const [showHeatCircles, setShowHeatCircles] = useState(false);
+  const [showMediaDistricts, setShowMediaDistricts] = useState(true);
   const [activeIncident, setActiveIncident] = useState<(GeoIncidentFeature['properties'] & { lat: number; lng: number }) | null>(null);
 
   useEffect(() => {
     if (selectedDistrict) setDistrict(selectedDistrict);
   }, [selectedDistrict]);
 
+  const { data: metaOptions } = useQuery({
+    queryKey: ['incident-options'],
+    queryFn: async () => (await api.get('/incidents/meta/options')).data.data as { districts: DistrictOption[] },
+  });
+
   const { data: geoData, isLoading, isError } = useQuery({
     queryKey: ['geo-incidents', 'live', district, severity, status],
     queryFn: async () =>
       (await api.get(`/geo/incidents?district=${encodeURIComponent(district)}&severity=${severity}&status=${status}`)).data.data,
+  });
+
+  const { data: mediaDistricts } = useQuery({
+    queryKey: ['geo-media-districts', district],
+    queryFn: async () =>
+      (await api.get(`/geo/media-districts?district=${encodeURIComponent(district)}`)).data.data as {
+        features: MediaDistrictFeature[];
+      },
   });
 
   const { data: riskZones, isError: riskZonesError } = useQuery({
@@ -40,6 +50,13 @@ export function LiveCrimeMap({ selectedDistrict }: { selectedDistrict: string })
   });
 
   const features: GeoIncidentFeature[] = geoData?.features ?? [];
+  const mediaDistrictFeatures = mediaDistricts?.features ?? [];
+  const districts = metaOptions?.districts ?? [];
+  const matchedDistrict = districts.find((d) => d.name === district || d.id === district);
+  const mapCenter: [number, number] = matchedDistrict
+    ? [matchedDistrict.centerLat, matchedDistrict.centerLng]
+    : [17.85, 79.05];
+  const mapZoom = matchedDistrict ? (matchedDistrict.name === 'Hyderabad' ? 12 : 10) : 7;
 
   return (
     <div className="flex flex-col gap-gutter-md">
@@ -80,13 +97,11 @@ export function LiveCrimeMap({ selectedDistrict }: { selectedDistrict: string })
             className="h-8 px-2 rounded bg-light-surface-secondary dark:bg-dark-surface-secondary border border-light-border dark:border-dark-border font-label text-label-md"
           >
             <option value="ALL">All Telangana</option>
-            <option value="Hyderabad">Hyderabad</option>
-            <option value="Rangareddy">Rangareddy</option>
-            <option value="Medchal-Malkajgiri">Medchal-Malkajgiri</option>
-            <option value="Warangal">Warangal</option>
-            <option value="Karimnagar">Karimnagar</option>
-            <option value="Nizamabad">Nizamabad</option>
-            <option value="Khammam">Khammam</option>
+            {districts.map((d) => (
+              <option key={d.id} value={d.name}>
+                {d.name}
+              </option>
+            ))}
           </select>
 
           <select
@@ -138,6 +153,17 @@ export function LiveCrimeMap({ selectedDistrict }: { selectedDistrict: string })
           >
             <span>Heatmap Density</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setShowMediaDistricts((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded font-mono text-mono-sm border ${
+              showMediaDistricts
+                ? 'bg-secondary-accent/15 border-secondary-accent text-secondary-accent'
+                : 'bg-light-surface-secondary dark:bg-dark-surface-secondary border-light-border dark:border-dark-border'
+            }`}
+          >
+            <span>Media District Activity (Unverified)</span>
+          </button>
         </div>
       </div>
 
@@ -146,11 +172,13 @@ export function LiveCrimeMap({ selectedDistrict }: { selectedDistrict: string })
         <div className={`${activeIncident ? 'lg:col-span-8' : 'lg:col-span-12'} rounded overflow-hidden border border-light-border dark:border-dark-border`}>
           <TelanganaMap
             features={features}
+            mediaDistrictFeatures={mediaDistrictFeatures}
             riskZones={riskZones ?? []}
             showRiskZones={showRiskZones}
             showHeatCircles={showHeatCircles}
-            center={(DISTRICT_CENTERS[district] ?? DISTRICT_CENTERS.Hyderabad).center}
-            zoom={(DISTRICT_CENTERS[district] ?? DISTRICT_CENTERS.Hyderabad).zoom}
+            showMediaDistricts={showMediaDistricts}
+            center={mapCenter}
+            zoom={mapZoom}
             heightClass="h-[600px]"
             onSelectIncident={(p) => setActiveIncident(p)}
           />

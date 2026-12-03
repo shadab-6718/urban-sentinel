@@ -19,6 +19,9 @@ import alertsRoutes from './routes/alerts.routes';
 import verificationRoutes from './routes/verification.routes';
 import statisticsRoutes from './routes/statistics.routes';
 import systemRoutes from './routes/system.routes';
+import publicRoutes from './routes/public.routes';
+import citizenRoutes from './routes/citizen.routes';
+import adminCitizenReportsRoutes from './routes/adminCitizenReports.routes';
 
 export function createApp() {
   const app = express();
@@ -32,7 +35,7 @@ export function createApp() {
     })
   );
   app.use(compression());
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '5mb' }));
 
   app.use(
     rateLimit({
@@ -42,6 +45,21 @@ export function createApp() {
       legacyHeaders: false,
     })
   );
+
+  if (env.NODE_ENV !== 'test') {
+    const authLimiter = rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 40,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: {
+        success: false,
+        error: { code: 'RATE_LIMITED', message: 'Too many authentication attempts. Please try again later.' },
+      },
+    });
+    app.use('/api/v1/auth/login', authLimiter);
+    app.use('/api/v1/auth/register', authLimiter);
+  }
 
   app.use((req, _res, next) => {
     logger.debug('HTTP Request', { method: req.method, path: req.path });
@@ -96,6 +114,9 @@ export function createApp() {
 
   const apiV1 = express.Router();
   apiV1.use('/auth', authRoutes);
+  apiV1.use('/public', publicRoutes);
+  apiV1.use('/citizen', citizenRoutes);
+  apiV1.use('/admin/citizen-reports', adminCitizenReportsRoutes);
   apiV1.use('/dashboard', dashboardRoutes);
   apiV1.use('/incidents', incidentsRoutes);
   apiV1.use('/geo', geoRoutes);

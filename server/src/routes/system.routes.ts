@@ -21,7 +21,7 @@ router.use(authenticate);
 
 type DatabaseUser = Prisma.UserGetPayload<{
   include: { role: { select: { name: true } } };
-}>;
+}> & { assignedDistrict?: { name: string } | null };
 
 function toUserResponse(user: DatabaseUser) {
   return {
@@ -32,6 +32,7 @@ function toUserResponse(user: DatabaseUser) {
     phone: user.phone,
     role: user.role.name,
     assignedDistrictId: user.assignedDistrictId,
+    assignedDistrictName: user.assignedDistrict?.name ?? 'All Telangana',
     isActive: user.isActive,
     themePreference: user.themePreference,
     createdAt: user.createdAt.toISOString(),
@@ -119,7 +120,7 @@ router.get('/users', requirePermission('users:read'), asyncHandler(async (req, r
 
   if (dataStore.prisma) {
     const dbUsers = await dataStore.prisma.user.findMany({
-      include: { role: { select: { name: true } } },
+      include: { role: { select: { name: true } }, assignedDistrict: { select: { name: true } } },
       orderBy: { email: 'asc' },
     });
     const mapped = dbUsers
@@ -127,17 +128,11 @@ router.get('/users', requirePermission('users:read'), asyncHandler(async (req, r
       .filter((u) => {
         if (role && role !== 'ALL' && u.role !== role) return false;
         if (search) {
-          const distName = state.districts.find((d) => d.id === u.assignedDistrictId)?.name ?? 'Telangana';
-          const hay = `${u.fullName} ${u.email} ${u.badgeNumber ?? ''} ${distName}`.toLowerCase();
+          const hay = `${u.fullName} ${u.email} ${u.badgeNumber ?? ''} ${u.assignedDistrictName}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
-      })
-      .map((u) => ({
-        ...u,
-        assignedDistrictName:
-          state.districts.find((d) => d.id === u.assignedDistrictId)?.name ?? 'All Telangana',
-      }));
+      });
     return sendSuccess(res, mapped);
   }
 
@@ -455,6 +450,85 @@ router.delete('/settings/saved-filters/:id', requirePermission('settings:read'),
   if (idx === -1) return sendError(res, 404, 'NOT_FOUND', 'Saved filter not found');
   state.savedFilters.splice(idx, 1);
   return sendSuccess(res, { deleted: true });
+}));
+
+// --- Dataset Import Batches & Provenance ---
+router.get('/datasets/batches', requirePermission('statistics:read'), asyncHandler(async (_req, res) => {
+  if (!dataStore.prisma) {
+    return sendSuccess(res, {
+      batches: [],
+      counts: { officialStatistics: 0, newsArticles: 0, eventClusters: 0, incidents: 0, citizenReports: 0 },
+    });
+  }
+
+  const [batches, officialStatistics, newsArticles, eventClusters, incidents, citizenReports, hyderabadNews] = await Promise.all([
+    dataStore.prisma.dataImportBatch.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      include: {
+        files: {
+          orderBy: { fileName: 'asc' },
+        },
+      },
+    }),
+    dataStore.prisma.officialStatistic.count(),
+    dataStore.prisma.newsArticle.count({ where: { stateCode: 'TS' } }),
+    dataStore.prisma.crimeEventCluster.count({ where: { stateCode: 'TS' } }),
+    dataStore.prisma.incident.count({ where: { isDemo: false } }),
+    dataStore.prisma.citizenReport.count(),
+    dataStore.prisma.newsArticle.count({ where: { stateCode: 'TS', district: { name: 'Hyderabad' } } }),
+  ]);
+
+  const batchItems = await Promise.all(
+    batches.map(async (b) => {
+      const filesWithCounts = await Promise.all(
+        b.files.map(async (f) => {
+          const grouped = await dataStore.prisma!.dataImportRow.groupBy({
+            by: ['status'],
+            where: { sourceFileId: f.id },
+            _count: { _all: true },
+          });
+          return {
+            id: f.id,
+            fileName: f.fileName,
+            datasetKind: f.datasetKind,
+            publisher: f.publisher,
+            geographicalCoverage: f.geographicalCoverage,
+            yearDateCoverage: f.yearDateCoverage,
+            transformations: f.transformations,
+            rowCount: f.rowCount,
+            statusBreakdown: Object.fromEntries(grouped.map((g) => [g.status, (g._count as { _all: number })._all])),
+          };
+        })
+      );
+      return {
+        id: b.id,
+        status: b.status,
+        startedAt: b.startedAt.toISOString(),
+        finishedAt: b.finishedAt?.toISOString() ?? null,
+        sourceRowCount: b.sourceRowCount,
+        insertedCount: b.insertedCount,
+        skippedCount: b.skippedCount,
+        rejectedCount: b.rejectedCount,
+        outOfScopeCount: b.outOfScopeCount,
+        sourceBundleSha256: b.sourceBundleSha256,
+        errorSummary: b.errorSummary,
+        files: filesWithCounts,
+      };
+    })
+  );
+
+  return sendSuccess(res, {
+    batches: batchItems,
+    counts: {
+      officialStatistics,
+      newsArticles,
+      hyderabadNews,
+      eventClusters,
+      incidents,
+      citizenReports,
+    },
+  });
 }));
 
 // --- Audit Logs ---

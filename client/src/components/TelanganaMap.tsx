@@ -32,15 +32,31 @@ export interface RiskZoneOverlay {
   riskLevel: string;
 }
 
+export interface MediaDistrictFeature {
+  type: 'Feature';
+  geometry: { type: 'Point'; coordinates: [number, number] };
+  properties: {
+    id: string;
+    districtId: string;
+    districtName: string;
+    articleCount: number;
+    topCategories: string;
+    recordClass: string;
+  };
+}
+
 interface TelanganaMapProps {
   features: GeoIncidentFeature[];
+  mediaDistrictFeatures?: MediaDistrictFeature[];
   riskZones?: RiskZoneOverlay[];
   showRiskZones?: boolean;
   showHeatCircles?: boolean;
+  showMediaDistricts?: boolean;
   center?: [number, number];
   zoom?: number;
   heightClass?: string;
   onSelectIncident?: (props: GeoIncidentFeature['properties'] & { lat: number; lng: number }) => void;
+  onSelectMediaDistrict?: (props: MediaDistrictFeature['properties']) => void;
 }
 
 const SEV_COLORS: Record<string, string> = {
@@ -61,13 +77,16 @@ export function createSafeTooltip(lines: string[]): HTMLDivElement {
 
 export function TelanganaMap({
   features,
+  mediaDistrictFeatures = [],
   riskZones = [],
   showRiskZones = false,
   showHeatCircles = false,
+  showMediaDistricts = false,
   center = [17.42, 78.44],
   zoom = 11,
   heightClass = 'h-[380px]',
   onSelectIncident,
+  onSelectMediaDistrict,
 }: TelanganaMapProps) {
   const { isDark } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -176,7 +195,34 @@ export function TelanganaMap({
       }
       marker.addTo(group);
     });
-  }, [features, riskZones, showRiskZones, showHeatCircles, onSelectIncident]);
+
+    if (showMediaDistricts) {
+      mediaDistrictFeatures.forEach((feat) => {
+        const [lng, lat] = feat.geometry.coordinates;
+        const count = feat.properties.articleCount;
+        const radius = Math.min(26, Math.max(8, Math.sqrt(count) * 1.9));
+        const circle = L.circleMarker([lat, lng], {
+          radius,
+          color: '#0284C7',
+          weight: 1.5,
+          dashArray: '3 3',
+          fillColor: '#38BDF8',
+          fillOpacity: 0.35,
+        })
+          .bindTooltip(
+            createSafeTooltip([
+              `${feat.properties.districtName} · ${count} Media Reports (Unverified)`,
+              feat.properties.topCategories ? `Top: ${feat.properties.topCategories}` : 'District-level news aggregate',
+              'Plotted at district HQ centroid — not exact incident coordinates',
+            ])
+          );
+        if (onSelectMediaDistrict) {
+          circle.on('click', () => onSelectMediaDistrict(feat.properties));
+        }
+        circle.addTo(group);
+      });
+    }
+  }, [features, mediaDistrictFeatures, riskZones, showRiskZones, showHeatCircles, showMediaDistricts, onSelectIncident, onSelectMediaDistrict]);
 
   return <div ref={containerRef} className={`w-full ${heightClass} bg-light-surface-secondary dark:bg-dark-surface-secondary`} />;
 }

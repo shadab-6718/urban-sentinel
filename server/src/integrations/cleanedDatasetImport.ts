@@ -64,7 +64,11 @@ const DATASET_SPECS: DatasetSpec[] = [
   {
     fileName: 'ncrb_official_statistics.csv',
     datasetKind: 'OFFICIAL_STATISTICS',
-    headers: ['district', 'category', 'year', 'reported_count', 'charge_sheeted', 'conviction_rate', 'source_url'],
+    headers: [
+      'district', 'category', 'year', 'reported_count', 'charge_sheeted', 'conviction_rate',
+      'chargesheeting_rate', 'crime_rate_per_lakh', 'population_lakhs', 'geography_level',
+      'state_code', 'original_dataset', 'source_url', 'notes',
+    ],
   },
   {
     fileName: 'crime_news_records.csv',
@@ -76,6 +80,7 @@ const DATASET_SPECS: DatasetSpec[] = [
       'content_hash', 'is_demo', 'data_source_type', 'is_official', 'incident_date',
       'publisher', 'source_feed', 'archive_url', 'state_code', 'state_basis',
       'district_source', 'place', 'victim_group', 'cluster_id', 'labeller',
+      'geo_scope', 'raw_category',
     ],
   },
   {
@@ -192,6 +197,18 @@ function validateStatisticsRow(row: Record<string, string>): string | null {
     const rate = Number(row.conviction_rate);
     if (!Number.isFinite(rate) || rate < 0 || rate > 100) return 'Conviction rate must be between 0 and 100 when present.';
   }
+  if (row.chargesheeting_rate) {
+    const rate = Number(row.chargesheeting_rate);
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) return 'Chargesheeting rate must be between 0 and 100 when present.';
+  }
+  if (row.crime_rate_per_lakh) {
+    const rate = Number(row.crime_rate_per_lakh);
+    if (!Number.isFinite(rate) || rate < 0) return 'Crime rate per lakh must be non-negative when present.';
+  }
+  if (row.population_lakhs) {
+    const pop = Number(row.population_lakhs);
+    if (!Number.isFinite(pop) || pop <= 0) return 'Population in lakhs must be positive when present.';
+  }
   return null;
 }
 
@@ -219,7 +236,6 @@ function validCalendarDate(value: string): boolean {
 
 function validateNewsRow(row: Record<string, string>): string | null {
   if (!row.title) return 'Required article title is missing; the source value is retained in staging.';
-  if (!row.summary) return 'Required article summary is missing; the source value is retained in staging.';
   if (!validHttpUrl(row.url)) return 'Article URL must be an absolute HTTP(S) URL.';
   if (!row.publisher && !row.source_name) return 'Publisher/source name is missing.';
   if (!validSourceDate(row.published_at)) return 'Publication date is missing or invalid.';
@@ -256,8 +272,13 @@ function classifyRow(
   if (datasetKind === 'OFFICIAL_STATISTICS') {
     const validationError = validateStatisticsRow(row);
     if (validationError) return { status: 'REJECTED', outcomeReason: validationError };
-    if (row.district.trim().toLocaleLowerCase('en') !== 'telangana') {
-      return { status: 'OUT_OF_SCOPE', outcomeReason: 'Only exact Telangana state aggregate rows are operationally in scope.' };
+    const jurisdiction = row.district.trim().toLocaleLowerCase('en');
+    const level = (row.geography_level || '').trim().toUpperCase();
+    const stateCode = (row.state_code || '').trim().toUpperCase();
+    const isTelanganaState = jurisdiction === 'telangana' && (!level || level === 'STATE');
+    const isHyderabadCity = jurisdiction === 'hyderabad' && (level === 'CITY' || stateCode === 'TS');
+    if (!isTelanganaState && !isHyderabadCity) {
+      return { status: 'OUT_OF_SCOPE', outcomeReason: 'Only Telangana state and Hyderabad city NCRB aggregate rows are operationally in scope.' };
     }
     return { status: 'VALIDATED', outcomeReason: null };
   }
@@ -321,6 +342,7 @@ function rawJson(value: Record<string, string>): Prisma.InputJsonValue {
 
 function originalDatasetForRow(dataset: PreparedCleanedDataset, row: CleanedDatasetRow): string {
   if (dataset.datasetKind === 'OFFICIAL_STATISTICS') {
+    if (row.rawRow.original_dataset) return row.rawRow.original_dataset;
     return normalizedLabel(row.rawRow.category) === 'murder' ? 'table_014.csv' : 'table_011.csv';
   }
   if (dataset.datasetKind === 'NEWS_ARTICLES') return 'news.parquet';
@@ -363,7 +385,7 @@ export async function prepareCleanedDatasetBatch(directory: string): Promise<Pre
     const csvText = fileBytes.toString('utf8');
     const records = parseCsvObjects(csvText, spec.headers, spec.fileName);
     const sourceNamesByFile: Record<string, string[]> = {
-      'ncrb_official_statistics.csv': ['table_011.csv', 'table_014.csv'],
+      'ncrb_official_statistics.csv': ['table_011.csv', 'table_014.csv', 'table_011.txt'],
       'crime_news_records.csv': ['news.parquet'],
       'crime_distinct_events.csv': ['news_events.parquet'],
     };
@@ -471,6 +493,20 @@ export async function persistCleanedDatasetBatch(
       },
       update: {},
     });
+    const hyderabadCityGeo = await transaction.telanganaGeography.upsert({
+      where: { canonicalKey: 'telangana:hyderabad-city' },
+      create: {
+        name: 'Hyderabad',
+        normalizedName: 'hyderabad',
+        level: 'CITY',
+        parentId: state.id,
+        canonicalKey: 'telangana:hyderabad-city',
+      },
+      update: {},
+    });
+    const geographies = typeof transaction.telanganaGeography.findMany === 'function'
+      ? await transaction.telanganaGeography.findMany({ select: { id: true, normalizedName: true, level: true } })
+      : [];
     const [districts, categories] = await Promise.all([
       transaction.district.findMany({ select: { id: true, name: true, state: true } }),
       transaction.crimeCategory.findMany({ select: { id: true, name: true } }),
@@ -481,6 +517,29 @@ export async function persistCleanedDatasetBatch(
         .map((district) => [normalizedLabel(district.name), district.id])
     );
     const categoryByName = new Map(categories.map((category) => [normalizedLabel(category.name), category.id]));
+    const districtGeoByName = new Map(
+      geographies
+        .filter((geo) => geo.level === 'DISTRICT')
+        .map((geo) => [normalizedLabel(geo.normalizedName), geo.id])
+    );
+
+    if (typeof transaction.officialStatistic.findUnique === 'function') {
+      // Repair legacy mislabeled NCRB "Overall Crime" rows from table_011.csv (which is Violent Crimes)
+      for (const year of [2020, 2021, 2022]) {
+        const legacyKey = `ncrb-cleaned|telangana|overall crime|${year}`;
+        const correctedKey = `ncrb-cleaned|telangana|violent crimes|${year}`;
+        const legacy = await transaction.officialStatistic.findUnique({ where: { naturalKey: legacyKey } });
+        if (legacy) {
+          const alreadyCorrected = await transaction.officialStatistic.findUnique({ where: { naturalKey: correctedKey } });
+          if (!alreadyCorrected) {
+            await transaction.officialStatistic.update({
+              where: { id: legacy.id },
+              data: { categoryLabel: 'Violent Crimes', naturalKey: correctedKey },
+            });
+          }
+        }
+      }
+    }
     const datasetByName = new Map(batch.datasets.map((dataset) => [dataset.fileName, dataset]));
     const statistics = datasetByName.get('ncrb_official_statistics.csv');
     const news = datasetByName.get('crime_news_records.csv');
@@ -519,8 +578,11 @@ export async function persistCleanedDatasetBatch(
         });
         continue;
       }
-      const naturalKey = `ncrb-cleaned|telangana|${normalizedLabel(source.category)}|${source.year}`;
+      const jurisdiction = source.district.trim();
+      const geoLevel = (source.geography_level || '').trim().toUpperCase() === 'CITY' ? 'CITY' : 'STATE';
+      const naturalKey = `ncrb-cleaned|${normalizedLabel(jurisdiction)}|${normalizedLabel(source.category)}|${source.year}`;
       const id = stableUuid('official-statistic', naturalKey);
+      const hyderabadDistrictId = geoLevel === 'CITY' ? resolveTelanganaDistrictId(jurisdiction, districtByName) : null;
       statisticCandidates.push({
         row,
         id,
@@ -529,20 +591,26 @@ export async function persistCleanedDatasetBatch(
           id,
           sourceName: statistics.publisher || 'NCRB',
           publicationYear: Number(source.year),
-          geographyId: state.id,
-          jurisdictionLabel: 'Telangana',
-          geographyLevel: 'STATE',
+          districtId: hyderabadDistrictId,
+          geographyId: geoLevel === 'CITY' ? hyderabadCityGeo.id : state.id,
+          jurisdictionLabel: jurisdiction,
+          geographyLevel: geoLevel,
           categoryId: categoryByName.get(normalizedLabel(source.category)) ?? null,
           categoryLabel: source.category,
           reportingYear: Number(source.year),
           reportedCount: Number(source.reported_count),
           chargeSheetedCount: source.charge_sheeted ? Number(source.charge_sheeted) : null,
           convictionRate: source.conviction_rate ? Number(source.conviction_rate) : null,
+          chargesheetingRate: source.chargesheeting_rate ? Number(source.chargesheeting_rate) : null,
+          crimeRatePerLakh: source.crime_rate_per_lakh ? Number(source.crime_rate_per_lakh) : null,
+          populationLakhs: source.population_lakhs ? Number(source.population_lakhs) : null,
+          originalDataset: source.original_dataset || originalDatasetForRow(statistics, row),
+          stateCode: source.state_code || 'TS',
           sourceUrl: source.source_url || statistics.sourceUrl,
           isOfficial: true,
           classification: 'OFFICIAL_AGGREGATE',
           naturalKey,
-          notes: 'Source row and attribution are retained in import provenance.',
+          notes: source.notes || 'Source row and attribution are retained in import provenance.',
         },
       });
     }
@@ -557,8 +625,11 @@ export async function persistCleanedDatasetBatch(
         continue;
       }
       const id = stableUuid('news-article', source.content_hash);
-      const districtLabel = source.district_source || source.district_name || null;
-      const districtId = resolveTelanganaDistrictId(districtLabel, districtByName);
+      const normalizedDistrict = source.district_name || null;
+      const districtLabel = normalizedDistrict || source.district_source || null;
+      const districtId = resolveTelanganaDistrictId(normalizedDistrict, districtByName)
+        ?? resolveTelanganaDistrictId(source.district_source || null, districtByName);
+      const geographyId = (normalizedDistrict && districtGeoByName.get(normalizedLabel(normalizedDistrict))) || state.id;
       const categoryLabel = source.category_name || null;
       const relevanceScore = source.relevance_score ? Number(source.relevance_score) : null;
       articleCandidates.push({
@@ -568,15 +639,16 @@ export async function persistCleanedDatasetBatch(
         data: {
           id,
           title: source.title,
-          summary: source.summary,
+          summary: source.summary || '',
           url: source.url,
           sourceName: source.publisher || source.source_name,
           publishedAt: sourceDate(source.published_at),
           districtId,
-          geographyId: state.id,
+          geographyId,
           districtLabel,
           stateCode: source.state_code,
           stateBasis: source.state_basis || null,
+          geoScope: source.geo_scope || null,
           locality: source.place || source.locality || null,
           categoryId: categoryLabel ? categoryByName.get(normalizedLabel(categoryLabel)) ?? null : null,
           categoryLabel,
@@ -604,8 +676,11 @@ export async function persistCleanedDatasetBatch(
         continue;
       }
       const id = stableUuid('crime-event-cluster', source.cluster_id);
-      const districtLabel = source.district_source || source.district_name || null;
-      const districtId = resolveTelanganaDistrictId(districtLabel, districtByName);
+      const normalizedDistrict = source.district_name || null;
+      const districtLabel = normalizedDistrict || source.district_source || null;
+      const districtId = resolveTelanganaDistrictId(normalizedDistrict, districtByName)
+        ?? resolveTelanganaDistrictId(source.district_source || null, districtByName);
+      const geographyId = (normalizedDistrict && districtGeoByName.get(normalizedLabel(normalizedDistrict))) || state.id;
       const categoryLabel = source.category_name || source.category;
       const publisherNames = source.publishers
         .split(',')
@@ -630,7 +705,7 @@ export async function persistCleanedDatasetBatch(
           stateCode: source.state_code,
           districtLabel,
           districtId,
-          geographyId: state.id,
+          geographyId,
           locality: source.locality || null,
           victimGroup: source.victim_group || null,
           sourceArticleCount: Number(source.n_articles),
@@ -749,6 +824,80 @@ export async function persistCleanedDatasetBatch(
       throw new Error('Concurrent or pre-existing unique-key conflict detected; import transaction was rolled back.');
     }
 
+    // Enrich pre-existing non-demo records with newly resolved district/category/rate metadata
+    if (typeof transaction.officialStatistic.update === 'function') {
+      for (const candidate of statisticCandidates) {
+        const existingId = existingStatisticKeys.get(candidate.naturalKey);
+        if (!existingId) continue;
+        await transaction.officialStatistic.update({
+          where: { id: existingId },
+          data: {
+            districtId: candidate.data.districtId ?? null,
+            geographyId: candidate.data.geographyId ?? null,
+            jurisdictionLabel: candidate.data.jurisdictionLabel,
+            geographyLevel: candidate.data.geographyLevel,
+            categoryId: candidate.data.categoryId ?? null,
+            categoryLabel: candidate.data.categoryLabel,
+            reportedCount: candidate.data.reportedCount,
+            chargesheetingRate: candidate.data.chargesheetingRate ?? null,
+            crimeRatePerLakh: candidate.data.crimeRatePerLakh ?? null,
+            populationLakhs: candidate.data.populationLakhs ?? null,
+            originalDataset: candidate.data.originalDataset ?? null,
+            stateCode: candidate.data.stateCode ?? null,
+            notes: candidate.data.notes ?? null,
+          },
+        });
+      }
+    }
+
+    if (typeof transaction.newsArticle.update === 'function') {
+      const existingArticlesToEnrich = articleCandidates.filter((c) => existingArticleHashes.has(c.contentHash));
+      for (let i = 0; i < existingArticlesToEnrich.length; i += 40) {
+        await Promise.all(
+          existingArticlesToEnrich.slice(i, i + 40).map((candidate) =>
+            transaction.newsArticle.update({
+              where: { id: existingArticleHashes.get(candidate.contentHash)! },
+              data: {
+                districtId: candidate.data.districtId ?? null,
+                geographyId: candidate.data.geographyId ?? null,
+                districtLabel: candidate.data.districtLabel ?? null,
+                stateCode: candidate.data.stateCode ?? null,
+                stateBasis: candidate.data.stateBasis ?? null,
+                geoScope: candidate.data.geoScope ?? null,
+                locality: candidate.data.locality ?? null,
+                categoryId: candidate.data.categoryId ?? null,
+                categoryLabel: candidate.data.categoryLabel ?? null,
+                sourceMetadata: candidate.data.sourceMetadata,
+              },
+            })
+          )
+        );
+      }
+    }
+
+    if (typeof transaction.crimeEventCluster.update === 'function') {
+      const existingEventsToEnrich = eventCandidates.filter((c) => existingEventKeys.has(c.sourceClusterId));
+      for (let i = 0; i < existingEventsToEnrich.length; i += 40) {
+        await Promise.all(
+          existingEventsToEnrich.slice(i, i + 40).map((candidate) =>
+            transaction.crimeEventCluster.update({
+              where: { id: existingEventKeys.get(candidate.sourceClusterId)! },
+              data: {
+                districtId: candidate.data.districtId ?? null,
+                geographyId: candidate.data.geographyId ?? null,
+                districtLabel: candidate.data.districtLabel ?? null,
+                stateCode: candidate.data.stateCode ?? null,
+                locality: candidate.data.locality ?? null,
+                categoryId: candidate.data.categoryId ?? null,
+                categoryLabel: candidate.data.categoryLabel,
+                sourceMetadata: candidate.data.sourceMetadata,
+              },
+            })
+          )
+        );
+      }
+    }
+
     const articleIdsBySourceId = new Map<string, string>();
     for (const row of news.rows) {
       if (row.status !== 'VALIDATED') continue;
@@ -760,6 +909,23 @@ export async function persistCleanedDatasetBatch(
       if (row.status !== 'VALIDATED') continue;
       const clusterId = rowOutcomes.get(rowKey('crime_distinct_events.csv', row.sourceRowNumber))?.eventClusterId;
       if (clusterId) clusterIdsBySourceId.set(row.rawRow.cluster_id, clusterId);
+    }
+    // Also resolve clusters already in DB if referenced by newly imported TS articles
+    const missingClusterSourceIds = Array.from(
+      new Set(
+        news.rows
+          .filter((row) => row.status === 'VALIDATED' && row.rawRow.cluster_id && !clusterIdsBySourceId.has(row.rawRow.cluster_id))
+          .map((row) => row.rawRow.cluster_id)
+      )
+    );
+    if (missingClusterSourceIds.length > 0 && typeof transaction.crimeEventCluster.findMany === 'function') {
+      const dbClusters = await transaction.crimeEventCluster.findMany({
+        where: { sourceNamespace: 'cleaned_news', sourceClusterId: { in: missingClusterSourceIds } },
+        select: { id: true, sourceClusterId: true },
+      });
+      for (const c of dbClusters) {
+        clusterIdsBySourceId.set(c.sourceClusterId, c.id);
+      }
     }
     const eventMemberships = new Set<string>();
     const memberships: Prisma.CrimeEventClusterArticleCreateManyInput[] = [];

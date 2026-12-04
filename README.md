@@ -1,4 +1,4 @@
-# 🛡️ URBAN SENT
+# 🛡️ URBAN SE
 ### Telangana-Focused Urban Crime Intelligence & Early-Warning Platform
 
 **Urban Sentinel** is a Telangana-focused urban crime intelligence platform designed to organize incident information, analyze geographic crime patterns, and support data-driven public safety monitoring.
